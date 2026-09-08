@@ -8,7 +8,7 @@
 ../Drivers/vl53l1x/core/VL53L1X_api.c:229:15:VL53L1X_StopRanging	1
 ../Drivers/vl53l1x/core/VL53L1X_api.c:238:15:VL53L1X_CheckForDataReady	3
 ../Drivers/vl53l1x/core/VL53L1X_api.c:258:15:VL53L1X_SetTimingBudgetInMs	17
-../Drivers/vl53l1x/core/VL53L1X_api.c:335:15:VL53L1X_GetTimingBudgetInMs	13
+../Drivers/vl53l1x/core/VL53L1X_api.c:335:15:VL53L1X_GetTimingBudgetInMs	17
 ../Drivers/vl53l1x/core/VL53L1X_api.c:377:15:VL53L1X_SetDistanceMode	21
 ../Drivers/vl53l1x/core/VL53L1X_api.c:414:15:VL53L1X_GetDistanceMode	3
 ../Drivers/vl53l1x/core/VL53L1X_api.c:427:15:VL53L1X_SetInterMeasurementInMs	1

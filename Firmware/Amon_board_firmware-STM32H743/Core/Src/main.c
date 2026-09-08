@@ -566,25 +566,28 @@ int main(void)
 	  				  AmonDrone.identifications.flag_test_moment = 1;
 	  				  break;
 
-	  			  case TRANSCODE_CAL_COMM:					// Serial calibration commands
-	  				  // Full packet required (all fields must have value)
+	  		  case TRANSCODE_CAL_COMM:					// Serial calibration commands
+	  			  // Full packet required (all fields must have value)
 					#ifdef IDENTIFICATION
-	  				  // Identification test - EDF and Servos - UART RX
-	  				  if (AmonDrone.actuators.edf_enable == 0) EDFEnable();
-	  				  PowerToPWMValue(data_packets.calib_data.edf_pwr_percent);
-	  				  AmonDrone.actuators.edf_percent = data_packets.calib_data.edf_pwr_percent;
-
-	  				  if (AmonDrone.actuators.servo_enable == 0)
+					  // Identification test - EDF and Servos - UART RX
+					  if (AmonDrone.actuators.edf_enable == 0)
+					  {
+						  EDFEnable();
+					  }
+					  if (AmonDrone.actuators.servo_enable == 0)
 					  {
 						enable_7v2_buck(ENABLE);
 						TVCServoEnable();
-					  } 
-	  				  DegresToCCR(data_packets.calib_data.x_plus_angle, SERVO_XP);
-	  				  DegresToCCR(data_packets.calib_data.x_minus_angle, SERVO_XN);
-	  				  DegresToCCR(data_packets.calib_data.y_plus_angle, SERVO_YP);
-	  				  DegresToCCR(data_packets.calib_data.y_minus_angle, SERVO_YN);
+					  }
+
+					  // Save commands used by the periodic actuator update.
+					  AmonDrone.actuators.edf_percent = data_packets.calib_data.edf_pwr_percent;
+					  AmonDrone.actuators.servo_xp = data_packets.calib_data.x_plus_angle;
+					  AmonDrone.actuators.servo_xn = data_packets.calib_data.x_minus_angle;
+					  AmonDrone.actuators.servo_yp = data_packets.calib_data.y_plus_angle;
+					  AmonDrone.actuators.servo_yn = data_packets.calib_data.y_minus_angle;
 					#endif
-	  				  break;
+	  			  break;
 
 	  			  default:                                	// Default state
 	  				  break;
@@ -748,11 +751,13 @@ int main(void)
 	  			  pmw3901.data.gyro_y_rad_s = AmonDrone.position.Roll_rate;
 	  			  pmw3901.data.gyro_z_rad_s = AmonDrone.position.Yaw_rate;
 	  			  PMW3901_Update(&pmw3901);
+	  			  AmonDrone.position.optical_flow_valid = pmw3901.data.surface_valid;
 	  			  AmonDrone.position.position_x = pmw3901.measurements.position_x_m;
 				  AmonDrone.position.position_y = pmw3901.measurements.position_y_m;
 				  AmonDrone.position.velocity_x = pmw3901.measurements.velocity_x_mps;
 				  AmonDrone.position.velocity_y = pmw3901.measurements.velocity_y_mps;
 				#else
+				  AmonDrone.position.optical_flow_valid = 0;
 				  AmonDrone.position.position_x = 0;
 				  AmonDrone.position.position_y = 0;
 				  AmonDrone.position.velocity_x = 0;
@@ -1536,8 +1541,8 @@ int main(void)
 	  						  AmonDrone.flight_path.command_time_s = 0;
 	  						  AmonDrone.flight_path.command_timeout_s = 0;
 	  						  AmonDrone.flight_path.altitude_ref_m = AmonDrone.position.height_TOF_m_filtered;
-	  						  AmonDrone.flight_path.vz_ref_m_s = 0.0;
-	  						  AmonDrone.flight_path.vz_ref_target_m_s = 0.0;
+	  			  AmonDrone.flight_path.vz_ref_m_s = 0.0;
+	  			  AmonDrone.flight_path.vz_ref_target_m_s = 0.0;
 	  						  AmonDrone.flight_path.edf_min_percent = EDF_MIN_FLIGHT_PERCENT;
 	  						  AmonDrone.flight_path.edf_max_percent = EDF_MAX_PERCENT;
 	  						  AmonDrone.flight_path.u_hover_trim_percent = U_HOVER_TRIM_INITIAL_PERCENT;

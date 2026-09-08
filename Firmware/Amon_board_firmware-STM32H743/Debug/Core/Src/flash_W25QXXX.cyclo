@@ -17,7 +17,7 @@
 ../Core/Src/flash_W25QXXX.c:412:10:Flash_ReadManufactutrerAndDevID	2
 ../Core/Src/flash_W25QXXX.c:443:10:Flash_ReadJedecID	2
 ../Core/Src/flash_W25QXXX.c:463:6:Flash_ReadSFDP	2
-../Core/Src/flash_W25QXXX.c:485:9:Flash_TestAvailability	3
+../Core/Src/flash_W25QXXX.c:485:9:Flash_TestAvailability	2
 ../Core/Src/flash_W25QXXX.c:510:9:Flash_Init	9
 ../Core/Src/flash_W25QXXX.c:526:6:Flash_Reset	3
 ../Core/Src/flash_W25QXXX.c:545:6:DataReader_WaitForReceiveDone	1

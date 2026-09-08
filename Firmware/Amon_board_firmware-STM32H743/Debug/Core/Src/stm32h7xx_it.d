@@ -48,7 +48,7 @@ Core/Src/stm32h7xx_it.o: ../Core/Src/stm32h7xx_it.c ../Core/Inc/main.h \
  ../Core/Inc/logging.h ../Core/Inc/flash_W25QXXX.h \
  C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Drivers/../Drivers/littlefs/lfs.h \
  C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Drivers/../Drivers/littlefs/lfs_util.h \
- ../Core/Inc/nmpc_controler.h ../Core/Inc/NMPC.h ../Core/Inc/AMPC.h \
+ ../Core/Inc/nmpc_controler.h ../Core/Inc/nmpc.h ../Core/Inc/AMPC.h \
  ../Core/Inc/CPID.h ../Core/Inc/stm32h7xx_it.h
 ../Core/Inc/main.h:
 ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal.h:
@@ -111,7 +111,7 @@ C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Drivers/vl53l
 C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Drivers/../Drivers/littlefs/lfs.h:
 C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Drivers/../Drivers/littlefs/lfs_util.h:
 ../Core/Inc/nmpc_controler.h:
-../Core/Inc/NMPC.h:
+../Core/Inc/nmpc.h:
 ../Core/Inc/AMPC.h:
 ../Core/Inc/CPID.h:
 ../Core/Inc/stm32h7xx_it.h:

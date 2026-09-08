@@ -14,7 +14,7 @@
 ../acados/acados/utils/math.c:414:8:onenorm	16	static
 ../acados/acados/utils/math.c:445:6:padeapprox	88	static
 ../acados/acados/utils/math.c:749:6:expm	112	static
-../acados/acados/utils/math.c:1098:6:acados_eigen_decomposition	160	static
+../acados/acados/utils/math.c:1098:6:acados_eigen_decomposition	168	static
 ../acados/acados/utils/math.c:1113:6:compute_gershgorin_max_abs_eig_estimate	20	static
 ../acados/acados/utils/math.c:1135:6:compute_gershgorin_min_eig_estimate	20	static
 ../acados/acados/utils/math.c:1159:8:minimum_of_doubles	0	static

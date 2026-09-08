@@ -109,8 +109,7 @@ typedef struct {
 
 } s_logging_buffer;
 
-_Static_assert(sizeof(s_logging_buffer) == 188,
-               "s_logging_buffer must match Ground Control log_schema.json");
+_Static_assert(sizeof(s_logging_buffer) == 188, "s_logging_buffer must match Ground Control log_schema.json");
 
 
 /*###########################################################################################################################################################*/

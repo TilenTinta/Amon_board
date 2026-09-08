@@ -28,7 +28,7 @@
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:331:7:ocp_nlp_constraints_bgp_model_assign	72	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:1517:6:ocp_nlp_constraints_bgp_compute_jac_hess_p	8	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:1525:6:ocp_nlp_constraints_bgp_compute_adj_p	8	static
-../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:658:6:ocp_nlp_constraints_bgp_model_get	72	static
+../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:658:6:ocp_nlp_constraints_bgp_model_get	64	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:1111:6:ocp_nlp_constraints_bgp_initialize	64	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:1170:6:ocp_nlp_constraints_bgp_update_qp_matrices	256	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:1344:6:ocp_nlp_constraints_bgp_compute_fun	152	static
@@ -41,4 +41,4 @@
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:102:6:ocp_nlp_constraints_bgp_dims_set	16	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:391:6:ocp_nlp_constraints_bgp_update_mask_lower	12	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:403:6:ocp_nlp_constraints_bgp_update_mask_upper	12	static
-../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:416:5:ocp_nlp_constraints_bgp_model_set	104	static
+../acados/acados/ocp_nlp/ocp_nlp_constraints_bgp.c:416:5:ocp_nlp_constraints_bgp_model_set	80	static

@@ -26,8 +26,8 @@
 ../acados/acados/utils/external_function_generic.c:1582:6:external_function_external_param_casadi_wrapper	6
 ../acados/acados/utils/external_function_generic.c:1395:13:external_function_external_param_casadi_set_global_data_pointer	1
 ../acados/acados/utils/external_function_generic.c:1380:13:external_function_external_param_casadi_set_param_pointer	1
-../acados/acados/utils/external_function_generic.c:1363:6:external_function_external_param_generic_set_external_workspace	1
 ../acados/acados/utils/external_function_generic.c:1357:8:external_function_external_param_generic_get_external_workspace_requirement	1
+../acados/acados/utils/external_function_generic.c:1363:6:external_function_external_param_generic_set_external_workspace	1
 ../acados/acados/utils/external_function_generic.c:41:6:external_function_opts_copy	1
 ../acados/acados/utils/external_function_generic.c:47:6:external_function_opts_set_to_default	1
 ../acados/acados/utils/external_function_generic.c:53:8:external_function_get_workspace_requirement_if_defined	2

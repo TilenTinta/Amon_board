@@ -1,7 +1,7 @@
 Core/Src/nmpc_controler.o: ../Core/Src/nmpc_controler.c \
- ../Core/Inc/nmpc_controler.h ../Core/Inc/autopilot.h \
- ../Core/Inc/nmpc_config.h ../Core/Inc/drone_data.h \
- ../Core/Inc/data_transcode.h ../Core/Inc/GNSS.h \
+ ../Core/Inc/nmpc_controler.h ../Core/Inc/nmpc.h \
+ ../Core/Inc/nmpc_config.h ../Core/Inc/autopilot.h \
+ ../Core/Inc/drone_data.h ../Core/Inc/data_transcode.h ../Core/Inc/GNSS.h \
  ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal.h \
  ../Core/Inc/stm32h7xx_hal_conf.h \
  ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_rcc.h \
@@ -39,10 +39,11 @@ Core/Src/nmpc_controler.o: ../Core/Src/nmpc_controler.c \
  ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_tim_ex.h \
  ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_uart.h \
  ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_uart_ex.h \
- ../Core/Inc/PWM.h ../Core/Inc/NMPC.h
+ ../Core/Inc/PWM.h
 ../Core/Inc/nmpc_controler.h:
-../Core/Inc/autopilot.h:
+../Core/Inc/nmpc.h:
 ../Core/Inc/nmpc_config.h:
+../Core/Inc/autopilot.h:
 ../Core/Inc/drone_data.h:
 ../Core/Inc/data_transcode.h:
 ../Core/Inc/GNSS.h:
@@ -84,4 +85,3 @@ Core/Src/nmpc_controler.o: ../Core/Src/nmpc_controler.c \
 ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_uart.h:
 ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_uart_ex.h:
 ../Core/Inc/PWM.h:
-../Core/Inc/NMPC.h:

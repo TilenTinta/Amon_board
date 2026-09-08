@@ -86,6 +86,8 @@ static void ref_upright(double x_ref[NMPC_NX_SIZE]);
 static void apply_vertical_outer_loop(s_path *path_data, double z_current_m,
 		double vz_min_m_s, double vz_slew_m_s2,
 		double x_ref[NMPC_NX_SIZE]);
+static void ref_attitude(double pitch_deg, double roll_deg, double yaw_rad,
+		double x_ref[NMPC_NX_SIZE]);
 
 static void ref_take_off(s_data_takeoff *data, double x_ref[NMPC_NX_SIZE]);
 static void ref_land(s_data_land *data, double x_ref[NMPC_NX_SIZE]);
@@ -103,6 +105,17 @@ static void ref_return_home(s_data_return_home *data, double x_ref[NMPC_NX_SIZE]
 /*###########################################################################################################################################################*/
 /* Functions */
 
+/*********************************************************************
+ * @fn      execute_flight_command
+ *
+ * @param   path_data: pointer to flight path data structure
+ * @param   x_ref: NMPC reference state vector
+ * @param   z_current_m: current altitude [m]
+ *
+ * @brief   Execute the current flight command and update the NMPC reference state vector
+ *
+ * @return  0 if successful, 1 if an error occurred
+ */
 uint8_t execute_flight_command(s_path *path_data, double x_ref[NMPC_NX_SIZE], double z_current_m)
 {
 	s_flight_command current_command = path_data->flight_path[path_data->command_index]; // Extract current command
@@ -312,13 +325,200 @@ uint8_t execute_flight_command(s_path *path_data, double x_ref[NMPC_NX_SIZE], do
 }
 
 
+
 /*********************************************************************
- * @fcn    apply_vertical_outer_loop
+ * @fn    apply_horizontal_outer_loop
  *
- * @param  z_current_m: filtered current altitude [m]
- * @param  x_ref: NMPC reference vector; x_ref[2] must contain z target
+ * @param  x/y current: current world position and velocity
+ * @param  yaw_current_rad: current body-to-world yaw angle [rad]
+ * @param  x_ref: NMPC reference vector
  *
- * @brief  Slowly learn nominal EDF command from calm hover solutions.
+ * @brief  Convert world position error into slew-limited velocity and
+ *         attitude references for the NMPC.
+ *
+ * @return none
+ */
+void apply_horizontal_outer_loop(e_flight_command command, const double x_current[NMPC_NX_SIZE], double yaw_current_rad, uint8_t optical_flow_valid, double x_ref[NMPC_NX_SIZE])
+{
+#ifdef USE_XY_OUTER_LOOP
+	static double x_position_ref_m = 0.0;
+	static double y_position_ref_m = 0.0;
+	static double vx_ref_m_s = 0.0;
+	static double vy_ref_m_s = 0.0;
+	static double roll_ref_deg = 0.0;
+	static double pitch_ref_deg = 0.0;
+	static uint8_t outer_loop_active = 0;
+
+	if (x_current == NULL || x_ref == NULL) return;
+
+	const double x_current_m = x_current[0];
+	const double y_current_m = x_current[1];
+	const double z_current_m = x_current[2];
+	const double vx_current_m_s = x_current[3];
+	const double vy_current_m_s = x_current[4];
+
+	const double roll_hover_trim_deg = atan2(XY_THRUST_OFFSET_X_M, XY_ROLL_FIN_LEVER_M) * 180.0 / M_PI;
+	const double pitch_hover_trim_deg = -atan2(XY_THRUST_OFFSET_Y_M, XY_PITCH_FIN_LEVER_M) * 180.0 / M_PI;
+	const uint8_t measurement_valid = optical_flow_valid && isfinite(x_current_m) && isfinite(y_current_m) && isfinite(vx_current_m_s) && isfinite(vy_current_m_s) && isfinite(z_current_m) && (z_current_m >= XY_OUTER_MIN_ALT_M);
+
+	if (measurement_valid && !outer_loop_active)
+	{
+		// Capture the current position when position hold becomes available.
+		x_position_ref_m = x_current_m;
+		y_position_ref_m = y_current_m;
+		vx_ref_m_s = 0.0;
+		vy_ref_m_s = 0.0;
+		roll_ref_deg = 0.0;
+		pitch_ref_deg = 0.0;
+		outer_loop_active = 1;
+	}
+
+	if (measurement_valid)
+	{
+		// Horizontal path commands update only the axis they control.
+		switch (command)
+		{
+			case COMM_FORWARD:
+			case COMM_BACKWARD:
+				x_position_ref_m = x_ref[0];
+				break;
+
+			case COMM_LEFT:
+			case COMM_RIGHT:
+				y_position_ref_m = x_ref[1];
+				break;
+
+			case COMM_RETURN_HOME:
+				x_position_ref_m = x_ref[0];
+				y_position_ref_m = x_ref[1];
+				break;
+
+			default:
+				break;
+		}
+
+		double error_x = x_position_ref_m - x_current_m;
+		double error_y = y_position_ref_m - y_current_m;
+
+		double vx_ref_target_m_s = (fabs(error_x) < XY_DEADBAND_M) ? 0.0 : XY_OUTER_KP * error_x;
+		double vy_ref_target_m_s = (fabs(error_y) < XY_DEADBAND_M) ? 0.0 : XY_OUTER_KP * error_y;
+
+		if (vx_ref_target_m_s > VXY_REF_MAX_M_S) vx_ref_target_m_s = VXY_REF_MAX_M_S;
+		if (vx_ref_target_m_s < -VXY_REF_MAX_M_S) vx_ref_target_m_s = -VXY_REF_MAX_M_S;
+		if (vy_ref_target_m_s > VXY_REF_MAX_M_S) vy_ref_target_m_s = VXY_REF_MAX_M_S;
+		if (vy_ref_target_m_s < -VXY_REF_MAX_M_S) vy_ref_target_m_s = -VXY_REF_MAX_M_S;
+
+		const float velocity_max_step = VXY_REF_SLEW_M_S2 * AUTOPILOT_UPDATE_DT_S;
+		vx_ref_m_s = SlewLimit((float)vx_ref_target_m_s, (float)vx_ref_m_s, velocity_max_step);
+		vy_ref_m_s = SlewLimit((float)vy_ref_target_m_s, (float)vy_ref_m_s, velocity_max_step);
+	}
+	else
+	{
+		outer_loop_active = 0;
+		const float velocity_max_step = VXY_REF_SLEW_M_S2 * AUTOPILOT_UPDATE_DT_S;
+		vx_ref_m_s = SlewLimit(0.0f, (float)vx_ref_m_s, velocity_max_step);
+		vy_ref_m_s = SlewLimit(0.0f, (float)vy_ref_m_s, velocity_max_step);
+	}
+
+	double roll_correction_deg = 0.0;
+	double pitch_correction_deg = 0.0;
+
+	if (measurement_valid)
+	{
+		double acceleration_ref_x = VXY_OUTER_KP * (vx_ref_m_s - vx_current_m_s);
+		double acceleration_ref_y = VXY_OUTER_KP * (vy_ref_m_s - vy_current_m_s);
+
+		if (acceleration_ref_x > XY_ACCEL_REF_MAX_M_S2) acceleration_ref_x = XY_ACCEL_REF_MAX_M_S2;
+		if (acceleration_ref_x < -XY_ACCEL_REF_MAX_M_S2) acceleration_ref_x = -XY_ACCEL_REF_MAX_M_S2;
+		if (acceleration_ref_y > XY_ACCEL_REF_MAX_M_S2) acceleration_ref_y = XY_ACCEL_REF_MAX_M_S2;
+		if (acceleration_ref_y < -XY_ACCEL_REF_MAX_M_S2) acceleration_ref_y = -XY_ACCEL_REF_MAX_M_S2;
+
+		// Rotate the world acceleration request into the current drone body frame.
+		double cos_yaw = cos(yaw_current_rad);
+		double sin_yaw = sin(yaw_current_rad);
+		double acceleration_body_x = cos_yaw * acceleration_ref_x + sin_yaw * acceleration_ref_y;
+		double acceleration_body_y = -sin_yaw * acceleration_ref_x + cos_yaw * acceleration_ref_y;
+
+		roll_correction_deg = atan2(acceleration_body_x, XY_GRAVITY_M_S2) * 180.0 / M_PI;
+		pitch_correction_deg = -atan2(acceleration_body_y, XY_GRAVITY_M_S2) * 180.0 / M_PI;
+
+		if (roll_correction_deg > XY_TILT_REF_MAX_DEG) roll_correction_deg = XY_TILT_REF_MAX_DEG;
+		if (roll_correction_deg < -XY_TILT_REF_MAX_DEG) roll_correction_deg = -XY_TILT_REF_MAX_DEG;
+		if (pitch_correction_deg > XY_TILT_REF_MAX_DEG) pitch_correction_deg = XY_TILT_REF_MAX_DEG;
+		if (pitch_correction_deg < -XY_TILT_REF_MAX_DEG) pitch_correction_deg = -XY_TILT_REF_MAX_DEG;
+	}
+
+	double roll_ref_target_deg = roll_hover_trim_deg + roll_correction_deg;
+	double pitch_ref_target_deg = pitch_hover_trim_deg + pitch_correction_deg;
+
+	if (roll_ref_target_deg > XY_TILT_REF_ABS_MAX_DEG) roll_ref_target_deg = XY_TILT_REF_ABS_MAX_DEG;
+	if (roll_ref_target_deg < -XY_TILT_REF_ABS_MAX_DEG) roll_ref_target_deg = -XY_TILT_REF_ABS_MAX_DEG;
+	if (pitch_ref_target_deg > XY_TILT_REF_ABS_MAX_DEG) pitch_ref_target_deg = XY_TILT_REF_ABS_MAX_DEG;
+	if (pitch_ref_target_deg < -XY_TILT_REF_ABS_MAX_DEG) pitch_ref_target_deg = -XY_TILT_REF_ABS_MAX_DEG;
+
+	const float tilt_max_step = XY_TILT_REF_SLEW_DEG_S * AUTOPILOT_UPDATE_DT_S;
+	roll_ref_deg = SlewLimit((float)roll_ref_target_deg, (float)roll_ref_deg, tilt_max_step);
+	pitch_ref_deg = SlewLimit((float)pitch_ref_target_deg, (float)pitch_ref_deg, tilt_max_step);
+
+	x_ref[0] = x_position_ref_m;
+	x_ref[1] = y_position_ref_m;
+	x_ref[3] = vx_ref_m_s;
+	x_ref[4] = vy_ref_m_s;
+	ref_attitude(pitch_ref_deg, roll_ref_deg, 0.0, x_ref);
+	x_ref[10] = 0.0;
+	x_ref[11] = 0.0;
+#else
+	(void)command;
+	(void)x_current;
+	(void)yaw_current_rad;
+	(void)optical_flow_valid;
+	(void)x_ref;
+#endif
+}
+
+
+
+/*********************************************************************
+ * @fn    ref_attitude
+ * 
+ * @param  pitch_deg: desired pitch angle [deg]
+ * @param  roll_deg: desired roll angle [deg]
+ * @param  yaw_rad: desired yaw angle [rad]
+ * @param  x_ref: NMPC reference state vector
+ *
+ * @brief  Convert firmware pitch/X, roll/Y and yaw/Z references into
+ *         the body-to-world quaternion convention used by NMPC.
+ */
+static void ref_attitude(double pitch_deg, double roll_deg, double yaw_rad, double x_ref[NMPC_NX_SIZE])
+{
+	double pitch_x_rad = pitch_deg * M_PI / 180.0;
+	double roll_y_rad = roll_deg * M_PI / 180.0;
+	double cx = cos(0.5 * pitch_x_rad);
+	double sx = sin(0.5 * pitch_x_rad);
+	double cy = cos(0.5 * roll_y_rad);
+	double sy = sin(0.5 * roll_y_rad);
+	double cz = cos(0.5 * yaw_rad);
+	double sz = sin(0.5 * yaw_rad);
+
+	x_ref[6] = cx * cy * cz + sx * sy * sz;
+	x_ref[7] = sx * cy * cz - cx * sy * sz;
+	x_ref[8] = cx * sy * cz + sx * cy * sz;
+	x_ref[9] = cx * cy * sz - sx * sy * cz;
+}
+
+
+/*********************************************************************
+ * @fn    apply_vertical_outer_loop
+ *
+ * @param  path_data: pointer to flight path data structure
+ * @param  z_current_m: current altitude [m]
+ * @param  vz_min_m_s: minimum vertical speed reference [m/s]
+ * @param  vz_slew_m_s2: maximum vertical speed slew rate [m/s^2]
+ * @param  x_ref: NMPC reference state vector
+ *
+ * @brief  Calculate the vertical speed reference based on the altitude 
+ * 		   error and apply slew limiting to smooth transitions. Update the 
+ * 		   NMPC reference state vector with the calculated vertical speed reference
  *
  * @return none
  */
@@ -353,12 +553,19 @@ static void apply_vertical_outer_loop(s_path *path_data, double z_current_m, dou
 
 
 /*********************************************************************
- * @fcn    update_hover_trim
+ * @fn    update_hover_trim
  *
- * @param  path_data: current path data struct
- * @param  x_ref: NMPC reference vector; x_ref[2] must contain z target, x_ref[5] must contain vz target
+ * @param  path_data: pointer to flight path data structure
+ * @param  x_ref: NMPC reference state vector
+ * @param  z_current_m: current altitude [m]
+ * @param  vz_current_m_s: current vertical speed [m/s]
+ * @param  u0_opt_percent: optimized thrust command from NMPC [%]
+ * @param  thrust_vertical_factor: factor to adjust vertical thrust
  *
- * @brief  Estimate hover EDF power and correct altitude bias
+ * @brief  Update the hover trim value based on the current altitude and 
+ * 		   vertical speed errors, as well as the optimized thrust command 
+ * 		   from NMPC. The hover trim is adjusted to maintain stable hover and 
+ * 		   compensate for any biases in the system.
  *
  * @return none
  */
@@ -409,7 +616,7 @@ void update_hover_trim(s_path *path_data, const double x_ref[NMPC_NX_SIZE], doub
 
 
 /*********************************************************************
- * @fcn    	ref_clear
+ * @fn    	ref_clear
  *
  * @param 	*x_ref: nmpc reference array
  *
@@ -429,7 +636,7 @@ static void ref_clear(double x_ref[NMPC_NX_SIZE])
 
 
 /*********************************************************************
- * @fcn    	ref_upright
+ * @fn    	ref_upright
  *
  * @param 	*x_ref: nmpc reference array
  *
@@ -450,7 +657,7 @@ static void ref_upright(double x_ref[NMPC_NX_SIZE])
 
 
 /*********************************************************************
- * @fcn    	ref_take_off
+ * @fn    	ref_take_off
  *
  * @param 	*data: pointer to all command data
  * @param 	*x_ref: nmpc reference array
@@ -479,7 +686,7 @@ static void ref_take_off(s_data_takeoff *data, double x_ref[NMPC_NX_SIZE])
 
 
 /*********************************************************************
- * @fcn    	ref_land
+ * @fn    	ref_land
  *
  * @param 	*data: pointer to all command data
  * @param 	*x_ref: nmpc reference array
@@ -501,7 +708,7 @@ static void ref_land(s_data_land *data, double x_ref[NMPC_NX_SIZE])
 
 
 /*********************************************************************
- * @fcn    	ref_height
+ * @fn    	ref_height
  *
  * @param 	*data: pointer to all command data
  * @param 	*x_ref: nmpc reference array
@@ -523,7 +730,7 @@ static void ref_height(s_data_height *data, double x_ref[NMPC_NX_SIZE])
 
 
 /*********************************************************************
- * @fcn    	ref_forward
+ * @fn    	ref_forward
  *
  * @param 	*data: pointer to all command data
  * @param 	*x_ref: nmpc reference array
@@ -545,7 +752,7 @@ static void ref_forward(s_data_forward *data, double x_ref[NMPC_NX_SIZE])
 
 
 /*********************************************************************
- * @fcn    	ref_backward
+ * @fn    	ref_backward
  *
  * @param 	*data: pointer to all command data
  * @param 	*x_ref: nmpc reference array
@@ -567,7 +774,7 @@ static void ref_backward(s_data_backward *data, double x_ref[NMPC_NX_SIZE])
 
 
 /*********************************************************************
- * @fcn    	ref_left
+ * @fn    	ref_left
  *
  * @param 	*data: pointer to all command data
  * @param 	*x_ref: nmpc reference array
@@ -589,7 +796,7 @@ static void ref_left(s_data_left *data, double x_ref[NMPC_NX_SIZE])
 
 
 /*********************************************************************
- * @fcn    	ref_right
+ * @fn    	ref_right
  *
  * @param 	*data: pointer to all command data
  * @param 	*x_ref: nmpc reference array
@@ -611,7 +818,7 @@ static void ref_right(s_data_right *data, double x_ref[NMPC_NX_SIZE])
 
 
 /*********************************************************************
- * @fcn    	ref_rotate_cw
+ * @fn    	ref_rotate_cw
  *
  * @param 	*data: pointer to all command data
  * @param 	*x_ref: nmpc reference array
@@ -632,7 +839,7 @@ static void ref_rotate_cw(s_data_rotate_cw *data, double x_ref[NMPC_NX_SIZE])
 
 
 /*********************************************************************
- * @fcn    	ref_rotate_ccw
+ * @fn    	ref_rotate_ccw
  *
  * @param 	*data: pointer to all command data
  * @param 	*x_ref: nmpc reference array
@@ -653,7 +860,7 @@ static void ref_rotate_ccw(s_data_rotate_ccw *data, double x_ref[NMPC_NX_SIZE])
 
 
 /*********************************************************************
- * @fcn    	ref_hover
+ * @fn    	ref_hover
  *
  * @param 	*data: pointer to all command data
  * @param 	*x_ref: nmpc reference array
@@ -680,7 +887,7 @@ static void ref_hover(s_data_hover *data, double x_ref[NMPC_NX_SIZE])
 
 
 /*********************************************************************
- * @fcn    	ref_return_home
+ * @fn    	ref_return_home
  *
  * @param 	*data: pointer to all command data
  * @param 	*x_ref: nmpc reference array
@@ -707,7 +914,7 @@ static void ref_return_home(s_data_return_home *data, double x_ref[NMPC_NX_SIZE]
 
 
 /*********************************************************************
- * @fcn    	land_now
+ * @fn    	land_now
  *
  * @param 	pos_x: data for x position
  * @param 	pos_y: data for y position
@@ -716,7 +923,8 @@ static void ref_return_home(s_data_return_home *data, double x_ref[NMPC_NX_SIZE]
  *
  * @return  none
  */
-void land_now(s_path *path_data, double x_ref[NMPC_NX_SIZE], double current_x_m, double current_y_m, double z_current_m)
+void land_now(s_path *path_data, double x_ref[NMPC_NX_SIZE],
+		double current_x_m, double current_y_m, double z_current_m)
 {
     if (path_data != NULL)
     {
@@ -744,12 +952,9 @@ void land_now(s_path *path_data, double x_ref[NMPC_NX_SIZE], double current_x_m,
     x_ref[2] = 0.0;             // ground height
     x_ref[3] = 0.0;             // no X velocity
     x_ref[4] = 0.0;             // no Y velocity
-    double vz_min_m_s = (z_current_m < LAND_NEAR_GROUND_ALT_M) ?
-            VZ_REF_LAND_NEAR_GROUND_MIN_M_S : VZ_REF_LAND_MIN_M_S;
-    apply_vertical_outer_loop(path_data, z_current_m,
-			vz_min_m_s, VZ_REF_LAND_NOW_SLEW_M_S2, x_ref);
+    double vz_min_m_s = (z_current_m < LAND_NEAR_GROUND_ALT_M) ? VZ_REF_LAND_NEAR_GROUND_MIN_M_S : VZ_REF_LAND_MIN_M_S;
+    apply_vertical_outer_loop(path_data, z_current_m, vz_min_m_s, VZ_REF_LAND_NOW_SLEW_M_S2, x_ref);
 
-    // Upright attitude is already set by ref_upright()
     x_ref[10] = 0.0;
     x_ref[11] = 0.0;
     x_ref[12] = 0.0;
@@ -758,7 +963,7 @@ void land_now(s_path *path_data, double x_ref[NMPC_NX_SIZE], double current_x_m,
 
 
 /*********************************************************************
- * @fcn    	command_position_reached
+ * @fn    	command_position_reached
  *
  * @param 	*cmd: pointer to current command data
  * @param 	*x_current: nmpc current drone state array

@@ -425,9 +425,9 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
         double* time_steps = malloc(N*sizeof(double));
         time_steps[0] = 0.02;
         time_steps[1] = 0.04;
-        time_steps[2] = 0.06;
-        time_steps[3] = 0.08;
-        time_steps[4] = 0.1;
+        time_steps[2] = 0.07;
+        time_steps[3] = 0.11;
+        time_steps[4] = 0.16;
         for (int i = 0; i < N; i++)
         {
             ocp_nlp_in_set(nlp_config, nlp_dims, nlp_in, i, "Ts", &time_steps[i]);
@@ -437,9 +437,9 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
         double* cost_scaling = malloc((N+1)*sizeof(double));
         cost_scaling[0] = 0.02;
         cost_scaling[1] = 0.04;
-        cost_scaling[2] = 0.06;
-        cost_scaling[3] = 0.08;
-        cost_scaling[4] = 0.1;
+        cost_scaling[2] = 0.07;
+        cost_scaling[3] = 0.11;
+        cost_scaling[4] = 0.16;
         cost_scaling[5] = 1;
         for (int i = 0; i <= N; i++)
         {
@@ -477,11 +477,11 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     W_0[4+(NY0) * 4] = 0.32;
     W_0[5+(NY0) * 5] = 6.4;
     W_0[6+(NY0) * 6] = 1;
-    W_0[7+(NY0) * 7] = 140;
+    W_0[7+(NY0) * 7] = 250;
     W_0[8+(NY0) * 8] = 140;
     W_0[9+(NY0) * 9] = 66;
-    W_0[10+(NY0) * 10] = 1.3;
-    W_0[11+(NY0) * 11] = 1.3;
+    W_0[10+(NY0) * 10] = 1.7;
+    W_0[11+(NY0) * 11] = 1.8;
     W_0[12+(NY0) * 12] = 0.02;
     W_0[13+(NY0) * 13] = 0.00001;
     W_0[14+(NY0) * 14] = 0.00004938271604938272;
@@ -491,8 +491,8 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     W_0[18+(NY0) * 18] = 0.15;
     W_0[19+(NY0) * 19] = 0.014693877551020407;
     W_0[20+(NY0) * 20] = 0.014693877551020407;
-    W_0[21+(NY0) * 21] = 0.014693877551020407;
-    W_0[22+(NY0) * 22] = 0.014693877551020407;
+    W_0[21+(NY0) * 21] = 0.0163265306122449;
+    W_0[22+(NY0) * 22] = 0.0163265306122449;
     ocp_nlp_cost_model_set(nlp_config, nlp_dims, nlp_in, 0, "W", W_0);
     free(W_0);
     double* Vx_0 = calloc(NY0*NX, sizeof(double));
@@ -546,11 +546,11 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     W[4+(NY) * 4] = 0.32;
     W[5+(NY) * 5] = 6.4;
     W[6+(NY) * 6] = 1;
-    W[7+(NY) * 7] = 140;
+    W[7+(NY) * 7] = 250;
     W[8+(NY) * 8] = 140;
     W[9+(NY) * 9] = 66;
-    W[10+(NY) * 10] = 1.3;
-    W[11+(NY) * 11] = 1.3;
+    W[10+(NY) * 10] = 1.7;
+    W[11+(NY) * 11] = 1.8;
     W[12+(NY) * 12] = 0.02;
     W[13+(NY) * 13] = 0.00001;
     W[14+(NY) * 14] = 0.00004938271604938272;
@@ -560,8 +560,8 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     W[18+(NY) * 18] = 0.15;
     W[19+(NY) * 19] = 0.014693877551020407;
     W[20+(NY) * 20] = 0.014693877551020407;
-    W[21+(NY) * 21] = 0.014693877551020407;
-    W[22+(NY) * 22] = 0.014693877551020407;
+    W[21+(NY) * 21] = 0.0163265306122449;
+    W[22+(NY) * 22] = 0.0163265306122449;
 
     for (int i = 1; i < N; i++)
     {
@@ -624,11 +624,11 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     W_e[4+(NYN) * 4] = 0.96;
     W_e[5+(NYN) * 5] = 19.200000000000003;
     W_e[6+(NYN) * 6] = 3;
-    W_e[7+(NYN) * 7] = 420;
+    W_e[7+(NYN) * 7] = 750;
     W_e[8+(NYN) * 8] = 420;
     W_e[9+(NYN) * 9] = 198;
-    W_e[10+(NYN) * 10] = 3.9;
-    W_e[11+(NYN) * 11] = 3.9;
+    W_e[10+(NYN) * 10] = 5.1;
+    W_e[11+(NYN) * 11] = 5.4;
     W_e[12+(NYN) * 12] = 0.06;
     W_e[13+(NYN) * 13] = 0.000030000000000000004;
     W_e[14+(NYN) * 14] = 0.00014814814814814817;

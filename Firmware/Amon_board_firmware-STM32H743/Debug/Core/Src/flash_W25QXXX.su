@@ -6,10 +6,10 @@
 ../Core/Src/flash_W25QXXX.c:109:6:Flash_WaitForWritingComplete	16	static
 ../Core/Src/flash_W25QXXX.c:134:6:Flash_Read	32	static
 ../Core/Src/flash_W25QXXX.c:173:6:Flash_SimpleWriteAPage	24	static
-../Core/Src/flash_W25QXXX.c:200:6:Flash_Write	64	static
-../Core/Src/flash_W25QXXX.c:252:6:Flash_SErase4k	24	static
-../Core/Src/flash_W25QXXX.c:280:6:Flash_BErase32k	24	static
-../Core/Src/flash_W25QXXX.c:309:6:Flash_BErase64k	24	static
+../Core/Src/flash_W25QXXX.c:200:6:Flash_Write	56	static
+../Core/Src/flash_W25QXXX.c:252:6:Flash_SErase4k	16	static
+../Core/Src/flash_W25QXXX.c:280:6:Flash_BErase32k	16	static
+../Core/Src/flash_W25QXXX.c:309:6:Flash_BErase64k	16	static
 ../Core/Src/flash_W25QXXX.c:335:6:Flash_ChipErase	16	static
 ../Core/Src/flash_W25QXXX.c:358:6:Flash_PowerDown	16	static
 ../Core/Src/flash_W25QXXX.c:376:6:Flash_PowerUp	16	static

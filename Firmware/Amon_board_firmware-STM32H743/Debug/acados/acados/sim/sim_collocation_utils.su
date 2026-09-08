@@ -1,4 +1,4 @@
 ../acados/acados/sim/sim_collocation_utils.c:464:15:butcher_tableau_work_calculate_size	16	static
 ../acados/acados/sim/sim_collocation_utils.c:481:6:calculate_butcher_tableau_from_nodes	112	static
 ../acados/acados/sim/sim_collocation_utils.c:560:6:get_explicit_butcher_tableau	40	static
-../acados/acados/sim/sim_collocation_utils.c:537:6:calculate_butcher_tableau	144	static
+../acados/acados/sim/sim_collocation_utils.c:537:6:calculate_butcher_tableau	152	static

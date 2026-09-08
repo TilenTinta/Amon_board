@@ -24,4 +24,4 @@
 ../acados/acados/ocp_nlp/ocp_nlp_sqp_with_feasible_qp.c:1267:6:set_relaxed_qp_in_matrix_pointers	1
 ../acados/acados/ocp_nlp/ocp_nlp_sqp_with_feasible_qp.c:321:7:ocp_nlp_sqp_wfqp_memory_assign	6
 ../acados/acados/ocp_nlp/ocp_nlp_sqp_with_feasible_qp.c:1299:6:ocp_nlp_sqp_wfqp_approximate_feasibility_qp_constraint_vectors	5
-../acados/acados/ocp_nlp/ocp_nlp_sqp_with_feasible_qp.c:1530:5:ocp_nlp_sqp_wfqp	97
+../acados/acados/ocp_nlp/ocp_nlp_sqp_with_feasible_qp.c:1530:5:ocp_nlp_sqp_wfqp	94

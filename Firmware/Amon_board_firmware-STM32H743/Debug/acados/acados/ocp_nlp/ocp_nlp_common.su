@@ -2,7 +2,6 @@
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:2744:13:ocp_nlp_regularize_set_qp_in_ptrs	24	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:2754:13:ocp_nlp_regularize_set_qp_out_ptrs	24	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:165:22:ocp_nlp_dims_calculate_size_self	16	static
-C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/acados/acados/utils/strsep.h:42:20:extract_module_name.constprop	24	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:61:15:ocp_nlp_config_calculate_size	24	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:100:17:ocp_nlp_config_assign	32	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:203:15:ocp_nlp_dims_calculate_size	24	static
@@ -20,8 +19,8 @@ C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/acados/acados
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:1114:7:ocp_nlp_opts_assign	56	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:1184:6:ocp_nlp_opts_initialize_default	56	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:1299:6:ocp_nlp_opts_update	32	static
-../acados/acados/ocp_nlp/ocp_nlp_common.c:1337:6:ocp_nlp_opts_set	312	static
-../acados/acados/ocp_nlp/ocp_nlp_common.c:1675:6:ocp_nlp_opts_set_at_stage	296	static
+../acados/acados/ocp_nlp/ocp_nlp_common.c:1337:6:ocp_nlp_opts_set	304	static
+../acados/acados/ocp_nlp/ocp_nlp_common.c:1675:6:ocp_nlp_opts_set_at_stage	288	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:2118:15:ocp_nlp_workspace_calculate_size	80	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:2346:20:ocp_nlp_workspace_assign	88	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:2600:8:ocp_nlp_compute_gradient_directional_derivative	64	static
@@ -48,7 +47,7 @@ C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/acados/acados
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3587:14:ocp_nlp_res_assign	56	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3652:6:ocp_nlp_res_compute	104	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3756:6:ocp_nlp_res_get_inf_norm	0	static
-../acados/acados/ocp_nlp/ocp_nlp_common.c:3769:8:ocp_nlp_compute_delta_dual_norm_inf	96	static
+../acados/acados/ocp_nlp/ocp_nlp_common.c:3769:8:ocp_nlp_compute_delta_dual_norm_inf	88	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3795:6:copy_ocp_nlp_out	64	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3817:6:ocp_nlp_get_cost_value_from_submodules	32	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3834:6:ocp_nlp_cost_compute	72	static
@@ -66,7 +65,7 @@ C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/acados/acados
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:4613:6:ocp_nlp_common_print_iteration	32	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:4623:6:ocp_nlp_timings_get	24	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:4696:6:ocp_nlp_memory_get	32	static
-../acados/acados/ocp_nlp/ocp_nlp_common.c:4822:6:ocp_nlp_memory_get_at_stage	32	static
+../acados/acados/ocp_nlp/ocp_nlp_common.c:4822:6:ocp_nlp_memory_get_at_stage	24	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:4852:6:ocp_nlp_timings_reset	0	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:1862:17:ocp_nlp_memory_assign	104	static
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3886:5:ocp_nlp_common_setup_qp_matrices_and_factorize	176	static

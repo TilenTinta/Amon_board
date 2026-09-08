@@ -9,11 +9,11 @@
 #ifndef INC_NMPC_CONTROLER_H_
 #define INC_NMPC_CONTROLER_H_
 
+#include <nmpc.h>
 #include <stdint.h>
 #include "autopilot.h"
 #include "drone_data.h"
 #include "PWM.h"
-#include "NMPC.h"
 
 /*###########################################################################################################################################################*/
 /* Functions */

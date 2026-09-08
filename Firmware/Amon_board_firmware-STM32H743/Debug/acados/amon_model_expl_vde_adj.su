@@ -8,7 +8,7 @@
 ../acados/amon_model_expl_vde_adj.c:160:6:amon_model_expl_vde_adj_qr_mv	48	static
 ../acados/amon_model_expl_vde_adj.c:175:6:amon_model_expl_vde_adj_qr_trs	24	static
 ../acados/amon_model_expl_vde_adj.c:204:6:amon_model_expl_vde_adj_qr_solve	64	static
-../acados/amon_model_expl_vde_adj.c:333:12:amon_model_expl_vde_adj_f1.constprop	720	static
+../acados/amon_model_expl_vde_adj.c:333:12:amon_model_expl_vde_adj_f1.constprop.isra	728	static
 ../acados/amon_model_expl_vde_adj.c:225:12:amon_model_expl_vde_adj_qr_singular	20	static
 ../acados/amon_model_expl_vde_adj.c:244:6:amon_model_expl_vde_adj_qr_colcomb	40	static
 ../acados/amon_model_expl_vde_adj.c:279:13:amon_model_expl_vde_adj_sq	0	static

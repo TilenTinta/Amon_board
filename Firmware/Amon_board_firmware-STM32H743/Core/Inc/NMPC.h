@@ -1,5 +1,5 @@
 /*****************************************************************
- * File Name          : NMPC.h
+ * File Name          : nmpc.h
  * Author             : Tinta T.
  * Version            : V1.0.0
  * Date               : 2026/05/20
@@ -70,7 +70,7 @@
 #define NMPC_SERVO_TAU_S             0.07
 
 
-#define USE_HOVER_TRIM						// Uncomment if you dont want to use external loop to height correction
+#define USE_HOVER_TRIM					// Uncomment if you dont want to use external loop to height correction
 
 /* -----------------------------------------------------------------------
  * Return codes

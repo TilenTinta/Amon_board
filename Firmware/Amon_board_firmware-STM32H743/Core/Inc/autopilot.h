@@ -37,13 +37,35 @@
 #define VZ_REF_LAND_NOW_SLEW_M_S2		1.5f
 #define AUTOPILOT_UPDATE_DT_S			0.02f // Must be based on NMPC loop timer
 
+// Outer horizontal loop: position error -> velocity -> attitude reference
+//#define USE_XY_OUTER_LOOP				// Uncomment to enable
+#define XY_DEADBAND_M                  	0.05f
+#define XY_OUTER_KP                    	0.20f
+#define VXY_REF_MAX_M_S                	0.15f
+#define VXY_REF_SLEW_M_S2              	0.20f
+#define VXY_OUTER_KP                   	0.30f
+#define XY_ACCEL_REF_MAX_M_S2          	0.25f
+#define XY_TILT_REF_MAX_DEG            	1.50f
+#define XY_TILT_REF_ABS_MAX_DEG        	3.00f
+#define XY_TILT_REF_SLEW_DEG_S         	3.00f
+#define XY_OUTER_MIN_ALT_M             	0.30f
+#define XY_GRAVITY_M_S2                	9.81f
+
+// Geometry used to calculate the attitude reference required for static hover
+//#define XY_THRUST_OFFSET_X_M           0.0025f	// old - wrong
+//#define XY_THRUST_OFFSET_Y_M           0.0015f	// old - wrong
+#define XY_THRUST_OFFSET_X_M  			0.0025f
+#define XY_THRUST_OFFSET_Y_M  			-0.0020f
+#define XY_PITCH_FIN_LEVER_M           	0.1400f
+#define XY_ROLL_FIN_LEVER_M            	0.1400f
+
 
 // EDF operating limits selected by the active flight command
 #define EDF_MIN_FLIGHT_PERCENT      	60.0
 #define EDF_MIN_LAND_PERCENT        	65.0
 #define EDF_MAX_PERCENT             	90.0
 #define EDF_MAX_LAND_NEAR_GROUND_PERCENT 85.0
-#define LAND_NEAR_GROUND_ALT_M        0.35
+#define LAND_NEAR_GROUND_ALT_M        	0.35
 
 // Slow adaptation of nominal hover EDF command for battery/temperature changes
 #define U_HOVER_TRIM_INITIAL_PERCENT   	85.0
@@ -272,7 +294,11 @@ typedef struct {
 
 uint8_t execute_flight_command(s_path *path_data, double x_ref[NMPC_NX_SIZE], double z_current_m);
 uint8_t command_position_reached(s_flight_command *cmd, double x_current[NMPC_NX_SIZE], double x_ref[NMPC_NX_SIZE]);
-void land_now(s_path *path_data, double x_ref[NMPC_NX_SIZE], double current_x_m, double current_y_m, double z_current_m);
+void land_now(s_path *path_data, double x_ref[NMPC_NX_SIZE],
+		double current_x_m, double current_y_m, double z_current_m);
+void apply_horizontal_outer_loop(e_flight_command command,
+		const double x_current[NMPC_NX_SIZE], double yaw_current_rad,
+		uint8_t optical_flow_valid, double x_ref[NMPC_NX_SIZE]);
 void update_hover_trim(s_path *path_data, const double x_ref[NMPC_NX_SIZE],
 		double z_current_m, double vz_current_m_s, double u0_opt_percent,
 		double thrust_vertical_factor);

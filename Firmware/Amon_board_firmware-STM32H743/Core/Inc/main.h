@@ -47,7 +47,7 @@ extern "C" {
 #include "filters.h"
 #include "logging.h"
 #include <nmpc_controler.h>
-#include "NMPC.h"
+#include <nmpc.h>
 #include "AMPC.h"
 #include "CPID.h"
 

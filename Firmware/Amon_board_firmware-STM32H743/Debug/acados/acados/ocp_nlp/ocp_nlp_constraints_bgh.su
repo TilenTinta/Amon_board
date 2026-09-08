@@ -27,7 +27,7 @@
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:889:7:ocp_nlp_constraints_bgh_memory_assign	64	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:1098:13:ocp_nlp_constraints_bgh_cast_workspace	64	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:323:7:ocp_nlp_constraints_bgh_model_assign	72	static
-../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:664:6:ocp_nlp_constraints_bgh_model_get	72	static
+../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:664:6:ocp_nlp_constraints_bgh_model_get	64	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:1161:6:ocp_nlp_constraints_bgh_initialize	64	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:1776:6:ocp_nlp_constraints_bgh_compute_adj_p	88	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:1700:6:ocp_nlp_constraints_bgh_compute_jac_hess_p	112	static
@@ -41,4 +41,4 @@
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:102:6:ocp_nlp_constraints_bgh_dims_set	16	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:388:6:ocp_nlp_constraints_bgh_update_mask_lower	12	static
 ../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:400:6:ocp_nlp_constraints_bgh_update_mask_upper	12	static
-../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:412:5:ocp_nlp_constraints_bgh_model_set	104	static
+../acados/acados/ocp_nlp/ocp_nlp_constraints_bgh.c:412:5:ocp_nlp_constraints_bgh_model_set	80	static

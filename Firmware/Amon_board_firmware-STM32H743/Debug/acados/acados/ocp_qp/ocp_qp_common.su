@@ -26,5 +26,5 @@
 ../acados/acados/ocp_qp/ocp_qp_common.c:533:15:ocp_qp_res_workspace_calculate_size	8	static
 ../acados/acados/ocp_qp/ocp_qp_common.c:542:16:ocp_qp_res_workspace_assign	16	static
 ../acados/acados/ocp_qp/ocp_qp_common.c:595:6:ocp_qp_res_compute_nrm_inf	40	static
-../acados/acados/ocp_qp/ocp_qp_common.c:874:6:ocp_qp_compute_t	128	static
+../acados/acados/ocp_qp/ocp_qp_common.c:874:6:ocp_qp_compute_t	120	static
 ../acados/acados/ocp_qp/ocp_qp_common.c:559:6:ocp_qp_res_compute	24	static

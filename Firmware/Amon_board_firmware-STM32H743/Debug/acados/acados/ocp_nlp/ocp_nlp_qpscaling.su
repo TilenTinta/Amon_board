@@ -9,7 +9,7 @@
 ../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:242:7:ocp_nlp_qpscaling_get_constraints_scaling_ptr	0	static
 ../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:253:6:ocp_nlp_qpscaling_memory_get	24	static
 ../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:415:6:ocp_nlp_qpscaling_precompute	56	static
-../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:483:6:ocp_nlp_qpscaling_compute_obj_scaling_factor	88	static
-../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:545:6:ocp_nlp_qpscaling_scale_constraints	136	static
+../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:483:6:ocp_nlp_qpscaling_compute_obj_scaling_factor	80	static
+../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:545:6:ocp_nlp_qpscaling_scale_constraints	128	static
 ../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:638:6:ocp_nlp_qpscaling_scale_qp	72	static
 ../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:668:6:ocp_nlp_qpscaling_rescale_solution	88	static

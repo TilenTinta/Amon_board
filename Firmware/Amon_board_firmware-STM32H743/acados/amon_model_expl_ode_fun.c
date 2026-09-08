@@ -313,13 +313,13 @@ static const casadi_int casadi_s6[3] = {1, 1, 1};
 static const casadi_real casadi_c0[3] = {0., 0., -9.8100000000000005e+00};
 static const casadi_real casadi_c1[3] = {0., 1., 0.};
 static const casadi_real casadi_c2[3] = {0., -1., 0.};
-static const casadi_real casadi_c3[3] = {1., 0., 0.};
-static const casadi_real casadi_c4[3] = {-1., 0., 0.};
-static const casadi_real casadi_c5[3] = {2.5000000000000001e-03, 0., 0.};
-static const casadi_real casadi_c6[3] = {3.5000000000000003e-02, 0., -1.4000000000000001e-01};
-static const casadi_real casadi_c7[3] = {-3.5000000000000003e-02, 0., -1.4000000000000001e-01};
-static const casadi_real casadi_c8[3] = {0., 3.5000000000000003e-02, -1.4000000000000001e-01};
-static const casadi_real casadi_c9[3] = {0., -3.5000000000000003e-02, -1.4000000000000001e-01};
+static const casadi_real casadi_c3[3] = {-1., 0., 0.};
+static const casadi_real casadi_c4[3] = {1., 0., 0.};
+static const casadi_real casadi_c5[3] = {-2.0000000000000000e-03, 2.5000000000000001e-03, 0.};
+static const casadi_real casadi_c6[3] = {3.3000000000000002e-02, 2.5000000000000001e-03, -1.4000000000000001e-01};
+static const casadi_real casadi_c7[3] = {-3.7000000000000005e-02, 2.5000000000000001e-03, -1.4000000000000001e-01};
+static const casadi_real casadi_c8[3] = {-2.0000000000000000e-03, 3.7500000000000006e-02, -1.4000000000000001e-01};
+static const casadi_real casadi_c9[3] = {-2.0000000000000000e-03, -3.2500000000000001e-02, -1.4000000000000001e-01};
 static const casadi_real casadi_c10[9] = 
   {3.4393020000000003e-02, 0., 0., 0., 3.9167399999999998e-02, 0., 0., 0.,
   2.8093010000000002e-02};
@@ -505,10 +505,10 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   for (i=0, rr=w13; i<3; ++i) (*rr++) *= w03;
   /* #77: @12 = (@12+@13) */
   for (i=0, rr=w12, cs=w13; i<3; ++i) (*rr++) += (*cs++);
-  /* #78: @13 = [1, 0, 0] */
+  /* #78: @13 = [-1, 0, 0] */
   casadi_copy(casadi_c3, 3, w13);
-  /* #79: @3 = 0.067146 */
-  w03 = 6.7145999999999997e-02;
+  /* #79: @3 = 0.0552325 */
+  w03 = 5.5232499999999997e-02;
   /* #80: @3 = (@3*@8) */
   w03 *= w08;
   /* #81: @6 = @0[16] */
@@ -521,10 +521,10 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   for (i=0, rr=w13; i<3; ++i) (*rr++) *= w03;
   /* #85: @12 = (@12+@13) */
   for (i=0, rr=w12, cs=w13; i<3; ++i) (*rr++) += (*cs++);
-  /* #86: @13 = [-1, 0, 0] */
+  /* #86: @13 = [1, 0, 0] */
   casadi_copy(casadi_c4, 3, w13);
-  /* #87: @3 = 0.067146 */
-  w03 = 6.7145999999999997e-02;
+  /* #87: @3 = 0.0552325 */
+  w03 = 5.5232499999999997e-02;
   /* #88: @3 = (@3*@8) */
   w03 *= w08;
   /* #89: @6 = @0[17] */
@@ -623,7 +623,7 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   for (i=0, rr=w16, cs=w16; i<4; ++i) (*rr++)  = (w03*(*cs++));
   /* #128: output[0][2] = @16 */
   if (res[0]) casadi_copy(w16, 4, res[0]+6);
-  /* #129: @1 = [0.0025, 0, 0] */
+  /* #129: @1 = [-0.002, 0.0025, 0] */
   casadi_copy(casadi_c5, 3, w01);
   /* #130: @3 = @1[1] */
   for (rr=(&w03), cs=w01+1; cs!=w01+2; cs+=1) *rr++ = *cs;
@@ -644,7 +644,7 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   *rr++ = w03;
   *rr++ = w07;
   *rr++ = w10;
-  /* #138: @2 = [0.035, 0, -0.14] */
+  /* #138: @2 = [0.033, 0.0025, -0.14] */
   casadi_copy(casadi_c6, 3, w02);
   /* #139: @3 = @2[1] */
   for (rr=(&w03), cs=w02+1; cs!=w02+2; cs+=1) *rr++ = *cs;
@@ -695,7 +695,7 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   *rr++ = w10;
   *rr++ = w05;
   *rr++ = w09;
-  /* #162: @11 = [-0.035, 0, -0.14] */
+  /* #162: @11 = [-0.037, 0.0025, -0.14] */
   casadi_copy(casadi_c7, 3, w11);
   /* #163: @10 = @11[1] */
   for (rr=(&w10), cs=w11+1; cs!=w11+2; cs+=1) *rr++ = *cs;
@@ -748,14 +748,14 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   *rr++ = w07;
   /* #186: @2 = (@2+@11) */
   for (i=0, rr=w02, cs=w11; i<3; ++i) (*rr++) += (*cs++);
-  /* #187: @11 = [0, 0.035, -0.14] */
+  /* #187: @11 = [-0.002, 0.0375, -0.14] */
   casadi_copy(casadi_c8, 3, w11);
   /* #188: @9 = @11[1] */
   for (rr=(&w09), cs=w11+1; cs!=w11+2; cs+=1) *rr++ = *cs;
-  /* #189: @12 = [1, 0, 0] */
+  /* #189: @12 = [-1, 0, 0] */
   casadi_copy(casadi_c3, 3, w12);
-  /* #190: @3 = 0.067146 */
-  w03 = 6.7145999999999997e-02;
+  /* #190: @3 = 0.0552325 */
+  w03 = 5.5232499999999997e-02;
   /* #191: @3 = (@3*@8) */
   w03 *= w08;
   /* #192: @7 = @0[16] */
@@ -801,14 +801,14 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   *rr++ = w05;
   /* #211: @2 = (@2+@11) */
   for (i=0, rr=w02, cs=w11; i<3; ++i) (*rr++) += (*cs++);
-  /* #212: @11 = [0, -0.035, -0.14] */
+  /* #212: @11 = [-0.002, -0.0325, -0.14] */
   casadi_copy(casadi_c9, 3, w11);
   /* #213: @7 = @11[1] */
   for (rr=(&w07), cs=w11+1; cs!=w11+2; cs+=1) *rr++ = *cs;
-  /* #214: @12 = [-1, 0, 0] */
+  /* #214: @12 = [1, 0, 0] */
   casadi_copy(casadi_c4, 3, w12);
-  /* #215: @10 = 0.067146 */
-  w10 = 6.7145999999999997e-02;
+  /* #215: @10 = 0.0552325 */
+  w10 = 5.5232499999999997e-02;
   /* #216: @10 = (@10*@8) */
   w10 *= w08;
   /* #217: @5 = @0[17] */

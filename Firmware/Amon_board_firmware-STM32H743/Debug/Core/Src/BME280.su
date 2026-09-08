@@ -3,8 +3,8 @@
 ../Core/Src/BME280.c:138:9:BME280_Init	48	static
 ../Core/Src/BME280.c:187:9:BME280_ReadCalibData	72	static
 ../Core/Src/BME280.c:245:9:BME280_ReadTemperature	40	static
-../Core/Src/BME280.c:308:9:BME280_ReadPressure	80	static
+../Core/Src/BME280.c:308:9:BME280_ReadPressure	56	static
 ../Core/Src/BME280.c:383:9:BME280_ReadHumidity	40	static
-../Core/Src/BME280.c:444:9:BME280_ReadAllData	80	static
+../Core/Src/BME280.c:444:9:BME280_ReadAllData	56	static
 ../Core/Src/BME280.c:501:9:BME280_PressToAlt	8	static
 ../Core/Src/BME280.c:540:9:BME280_Altitude_Init	24	static

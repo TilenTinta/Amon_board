@@ -15,6 +15,6 @@
 ../acados/acados/ocp_nlp/ocp_nlp_globalization_merit_backtracking.c:705:6:merit_backtracking_initialize_weights	4
 ../acados/acados/ocp_nlp/ocp_nlp_globalization_merit_backtracking.c:725:6:merit_backtracking_update_weights	5
 ../acados/acados/ocp_nlp/ocp_nlp_globalization_merit_backtracking.c:858:5:ocp_nlp_globalization_merit_backtracking_find_acceptable_iterate	44
-../acados/acados/ocp_nlp/ocp_nlp_globalization_merit_backtracking.c:827:5:ocp_nlp_globalization_merit_backtracking_find_acceptable_iterate_for_ddp	6
+../acados/acados/ocp_nlp/ocp_nlp_globalization_merit_backtracking.c:827:5:ocp_nlp_globalization_merit_backtracking_find_acceptable_iterate_for_ddp	5
 ../acados/acados/ocp_nlp/ocp_nlp_globalization_merit_backtracking.c:909:5:ocp_nlp_globalization_merit_backtracking_ddp_needs_qp_objective_value	1
 ../acados/acados/ocp_nlp/ocp_nlp_globalization_merit_backtracking.c:920:6:ocp_nlp_globalization_merit_backtracking_config_initialize_default	1

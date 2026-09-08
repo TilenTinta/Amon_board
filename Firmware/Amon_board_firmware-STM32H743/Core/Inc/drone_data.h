@@ -21,7 +21,7 @@
 
 // Development functions //
 //#define CALIBRATION				// Uncomment to enable gyro calibration mode (set 1/0 to output value or not)
-//#define IDENTIFICATION				// Uncomment to enable serial communication over USB
+//#define IDENTIFICATION			// Uncomment to enable serial communication over USB
 //#define TEST_EDF					// Uncomment to enable edf printout (voltage)
 //#define TEST_MOMENTS				// Uncomment to enable serial print over USB - testing of fin moments (gyro stuff)
 //#define TEST_SEQUENCE				// Uncomment to enable offline test sequence
@@ -89,7 +89,7 @@
 #define DECLINATION_DEG		4.34f	// Deskle declination = +4.28deg (+4.34deg) (source: https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml?)
 
 // Define which regulator to use as primary source of control
-#define USE_CPID	// Cascade PID controller
+//#define USE_CPID	// Cascade PID controller
 #define USE_NMPC	// Nonlinear Model Predictive Control - Optimization problem
 //#define USE_AMPC	// Approximate Model Predictive Control  - Neural Network
 
@@ -220,6 +220,7 @@ typedef struct {
 
 	/* Height of drone (when on ground the height is 0, offset on sensor set to 130mm) */
 	uint8_t				flag_new_ToF_data;		// Flag indicating new data acquired from ToF sensor
+	uint8_t                 optical_flow_valid;         // Optical flow surface and height measurement are valid
 	uint16_t 			height_TOF_mm;
 	float	 			height_TOF_m_filtered;
 	uint16_t			height_baro_m;

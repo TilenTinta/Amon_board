@@ -1,1 +1,1 @@
-../Core/Src/adc.c:24:6:ADC_valueParser	24	static
+../Core/Src/adc.c:24:6:ADC_valueParser	16	static

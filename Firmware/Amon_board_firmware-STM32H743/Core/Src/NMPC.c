@@ -1,12 +1,10 @@
 /*****************************************************************
- * File Name          : NMPC.c
+ * File Name          : nmpc.c
  * Author             : Tinta T.
  * Version            : V1.0.0
  * Date               : 2026/05/20
  * Description        :  NMPC wrapper for amon_model acados solver
 *****************************************************************/
-
-#include <NMPC.h>
 
 #include "acados_solver_amon_model.h"
 #include "acados_c/ocp_nlp_interface.h"
@@ -15,6 +13,7 @@
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+#include <nmpc.h>
 
 /*###########################################################################################################################################################*/
 /* Functions */
@@ -423,8 +422,7 @@ void NMPC_ResetActuatorEstimator(s_NMPC *h)
  */
 int NMPC_UpdateActuatorEstimator(s_NMPC *h, const double *u_applied, double commanded_thrust_N, double dt_s)
 {
-    if (h == NULL || u_applied == NULL || dt_s <= 0.0 ||
-        !isfinite(commanded_thrust_N) || commanded_thrust_N < 0.0)
+    if (h == NULL || u_applied == NULL || dt_s <= 0.0 || !isfinite(commanded_thrust_N) || commanded_thrust_N < 0.0)
     {
         return NMPC_FAIL;
     }
@@ -446,17 +444,14 @@ int NMPC_UpdateActuatorEstimator(s_NMPC *h, const double *u_applied, double comm
         return NMPC_OK;
     }
 
-    const double edf_tau_s = (commanded_thrust_N >= h->estimated_thrust_N)
-                           ? NMPC_EDF_TAU_UP_S
-                           : NMPC_EDF_TAU_DOWN_S;
+    const double edf_tau_s = (commanded_thrust_N >= h->estimated_thrust_N) ? NMPC_EDF_TAU_UP_S : NMPC_EDF_TAU_DOWN_S;
     const double edf_alpha = 1.0 - exp(-dt_s / edf_tau_s);
     const double servo_alpha = 1.0 - exp(-dt_s / NMPC_SERVO_TAU_S);
 
     h->estimated_thrust_N += edf_alpha * (commanded_thrust_N - h->estimated_thrust_N);
     for (int i = 0; i < 4; i++)
     {
-        h->estimated_servo_rad[i] += servo_alpha *
-                                    (servo_command_rad[i] - h->estimated_servo_rad[i]);
+        h->estimated_servo_rad[i] += servo_alpha * (servo_command_rad[i] - h->estimated_servo_rad[i]);
     }
 
     h->estimator_edf_alpha = edf_alpha;
@@ -978,9 +973,7 @@ static void NMPC_SaveShiftedWarmStart(s_NMPC *h)
         }
 
         const double interval_s = node_time_s[lower + 1] - node_time_s[lower];
-        const double alpha = (interval_s > 0.0)
-                           ? (target_time_s - node_time_s[lower]) / interval_s
-                           : 0.0;
+        const double alpha = (interval_s > 0.0) ? (target_time_s - node_time_s[lower]) / interval_s : 0.0;
 
         // Save quaternion endpoints before an in-place write can overwrite one.
         double q0[4];
@@ -1036,9 +1029,7 @@ static void NMPC_SaveShiftedWarmStart(s_NMPC *h)
         }
 
         const double interval_s = node_time_s[lower + 1] - node_time_s[lower];
-        const double alpha = (interval_s > 0.0)
-                           ? (target_time_s - node_time_s[lower]) / interval_s
-                           : 0.0;
+        const double alpha = (interval_s > 0.0) ? (target_time_s - node_time_s[lower]) / interval_s : 0.0;
 
         for (int j = 0; j < NMPC_NU; j++)
         {

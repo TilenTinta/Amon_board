@@ -1,8 +1,8 @@
 ../Core/Src/MPU6050.c:35:9:MPU6050_ReadDeviceID	32	static
-../Core/Src/MPU6050.c:71:9:MPU6050_Reset	40	static
+../Core/Src/MPU6050.c:71:9:MPU6050_Reset	48	static
 ../Core/Src/MPU6050.c:121:9:MPU6050_Init	48	static
 ../Core/Src/MPU6050.c:181:9:MPU6050_ReadFactoryTrim	48	static
-../Core/Src/MPU6050.c:280:9:MPU6050_SelfTest	80	static
+../Core/Src/MPU6050.c:280:9:MPU6050_SelfTest	96	static
 ../Core/Src/MPU6050.c:429:9:MPU6050_ReadAllDirect	48	static
 ../Core/Src/MPU6050.c:510:9:MPU6050_ReadTemperatureDirect	40	static
 ../Core/Src/MPU6050.c:546:9:MPU6050_ReadGyroXDirect	40	static

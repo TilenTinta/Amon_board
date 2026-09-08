@@ -25,13 +25,13 @@
 ../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:739:13:ocp_nlp_cost_ls_cast_workspace	56	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:186:7:ocp_nlp_cost_ls_model_assign	56	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:1109:6:ocp_nlp_cost_ls_eval_grad_p	0	static
-../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:243:5:ocp_nlp_cost_ls_model_set	64	static
-../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:372:5:ocp_nlp_cost_ls_model_get	56	static
+../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:243:5:ocp_nlp_cost_ls_model_set	56	static
+../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:372:5:ocp_nlp_cost_ls_model_get	48	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:792:13:ocp_nlp_cost_ls_update_W_factorization	80	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:848:6:ocp_nlp_cost_ls_precompute	4	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:858:6:ocp_nlp_cost_ls_initialize	40	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:877:6:ocp_nlp_cost_ls_update_qp_matrices	120	static
-../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:1010:6:ocp_nlp_cost_ls_compute_fun	120	static
+../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:1010:6:ocp_nlp_cost_ls_compute_fun	104	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:87:6:ocp_nlp_cost_ls_dims_set	16	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:137:6:ocp_nlp_cost_ls_dims_get	16	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_ls.c:512:6:ocp_nlp_cost_ls_opts_set	16	static

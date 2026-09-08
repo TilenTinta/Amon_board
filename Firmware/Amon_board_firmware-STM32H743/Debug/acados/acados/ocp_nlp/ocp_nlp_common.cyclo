@@ -2,7 +2,6 @@
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:2744:13:ocp_nlp_regularize_set_qp_in_ptrs	1
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:2754:13:ocp_nlp_regularize_set_qp_out_ptrs	1
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:165:22:ocp_nlp_dims_calculate_size_self	1
-C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/acados/acados/utils/strsep.h:42:20:extract_module_name.constprop	2
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:61:15:ocp_nlp_config_calculate_size	4
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:100:17:ocp_nlp_config_assign	4
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:203:15:ocp_nlp_dims_calculate_size	4
@@ -48,7 +47,7 @@ C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/acados/acados
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3587:14:ocp_nlp_res_assign	5
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3652:6:ocp_nlp_res_compute	12
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3756:6:ocp_nlp_res_get_inf_norm	1
-../acados/acados/ocp_nlp/ocp_nlp_common.c:3769:8:ocp_nlp_compute_delta_dual_norm_inf	4
+../acados/acados/ocp_nlp/ocp_nlp_common.c:3769:8:ocp_nlp_compute_delta_dual_norm_inf	3
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3795:6:copy_ocp_nlp_out	3
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3817:6:ocp_nlp_get_cost_value_from_submodules	2
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:3834:6:ocp_nlp_cost_compute	4
@@ -58,7 +57,7 @@ C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/acados/acados
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:4080:6:ocp_nlp_common_eval_solution_sens_adj_p	4
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:4155:6:ocp_nlp_common_eval_lagr_grad_p	2
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:4201:5:ocp_nlp_perform_second_order_correction	8
-../acados/acados/ocp_nlp/ocp_nlp_common.c:4355:5:ocp_nlp_solve_qp_and_correct_dual	14
+../acados/acados/ocp_nlp/ocp_nlp_common.c:4355:5:ocp_nlp_solve_qp_and_correct_dual	13
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:4543:5:ocp_nlp_solve_qp	1
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:4581:6:ocp_nlp_dump_qp_in_to_file	2
 ../acados/acados/ocp_nlp/ocp_nlp_common.c:4595:6:ocp_nlp_dump_qp_out_to_file	2

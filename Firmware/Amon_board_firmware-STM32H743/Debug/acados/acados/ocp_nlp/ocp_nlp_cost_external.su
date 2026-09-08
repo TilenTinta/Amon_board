@@ -20,13 +20,13 @@
 ../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:161:7:ocp_nlp_cost_external_model_assign	40	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:475:7:ocp_nlp_cost_external_memory_assign	40	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:618:13:ocp_nlp_cost_external_cast_workspace	56	static
-../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:198:5:ocp_nlp_cost_external_model_set	48	static
-../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:288:5:ocp_nlp_cost_external_model_get	48	static
+../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:198:5:ocp_nlp_cost_external_model_set	40	static
+../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:288:5:ocp_nlp_cost_external_model_get	40	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:351:15:ocp_nlp_cost_external_opts_calculate_size	16	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:677:6:ocp_nlp_cost_external_initialize	4	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:972:6:ocp_nlp_cost_external_compute_jac_p	96	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:906:6:ocp_nlp_cost_external_compute_fun	96	static
-../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:695:6:ocp_nlp_cost_external_update_qp_matrices	176	static
+../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:695:6:ocp_nlp_cost_external_update_qp_matrices	160	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:830:6:ocp_nlp_cost_external_compute_gradient	128	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:1031:6:ocp_nlp_cost_external_eval_grad_p	72	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_external.c:1086:8:ocp_nlp_cost_external_get_external_fun_workspace_requirement	16	static

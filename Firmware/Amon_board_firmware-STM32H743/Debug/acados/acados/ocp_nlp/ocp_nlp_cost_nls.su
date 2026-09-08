@@ -30,7 +30,7 @@
 ../acados/acados/ocp_nlp/ocp_nlp_cost_nls.c:771:13:ocp_nlp_cost_nls_update_W_factorization	40	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_nls.c:802:6:ocp_nlp_cost_nls_precompute	4	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_nls.c:812:6:ocp_nlp_cost_nls_initialize	40	static
-../acados/acados/ocp_nlp/ocp_nlp_cost_nls.c:830:6:ocp_nlp_cost_nls_update_qp_matrices	216	static
+../acados/acados/ocp_nlp/ocp_nlp_cost_nls.c:830:6:ocp_nlp_cost_nls_update_qp_matrices	200	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_nls.c:1045:6:ocp_nlp_cost_nls_compute_fun	128	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_nls.c:1150:8:ocp_nlp_cost_nls_get_external_fun_workspace_requirement	16	static
 ../acados/acados/ocp_nlp/ocp_nlp_cost_nls.c:1168:6:ocp_nlp_cost_nls_set_external_fun_workspaces	16	static

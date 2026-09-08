@@ -1,0 +1,16 @@
+{
+  "toolchain": "STM32CubeIDE",
+  "variant": "ApplicationTemplate",
+  "fromMx": false,
+  "isGenerated": false,
+  "name": "Amon_Lander_AMPC",
+  "createdAt": 1788093772639,
+  "lastModified": 1788093772651,
+  "lastAccessed": 1788093772650,
+  "path": "C:\\DATA\\Projects\\Amon_Board\\Firmware\\Amon_board_firmware-STM32H743",
+  "board": "",
+  "mcu": "STM32H743VIT6",
+  "type": "BYOM",
+  "context": "",
+  "contextProject": ""
+}

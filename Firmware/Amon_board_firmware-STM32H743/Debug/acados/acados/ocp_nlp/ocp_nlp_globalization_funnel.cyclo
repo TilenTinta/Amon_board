@@ -16,8 +16,8 @@
 ../acados/acados/ocp_nlp/ocp_nlp_globalization_funnel.c:270:6:is_iterate_inside_of_funnel	1
 ../acados/acados/ocp_nlp/ocp_nlp_globalization_funnel.c:282:6:is_funnel_sufficient_decrease_satisfied	1
 ../acados/acados/ocp_nlp/ocp_nlp_globalization_funnel.c:294:6:is_switching_condition_satisfied	1
-../acados/acados/ocp_nlp/ocp_nlp_globalization_funnel.c:306:6:is_armijo_condition_satisfied	2
-../acados/acados/ocp_nlp/ocp_nlp_globalization_funnel.c:319:6:is_trial_iterate_acceptable_to_funnel	14
+../acados/acados/ocp_nlp/ocp_nlp_globalization_funnel.c:306:6:is_armijo_condition_satisfied	1
+../acados/acados/ocp_nlp/ocp_nlp_globalization_funnel.c:319:6:is_trial_iterate_acceptable_to_funnel	11
 ../acados/acados/ocp_nlp/ocp_nlp_globalization_funnel.c:415:5:backtracking_line_search	7
 ../acados/acados/ocp_nlp/ocp_nlp_globalization_funnel.c:536:5:ocp_nlp_globalization_funnel_find_acceptable_iterate	2
 ../acados/acados/ocp_nlp/ocp_nlp_globalization_funnel.c:607:6:ocp_nlp_globalization_funnel_config_initialize_default	1

@@ -12,6 +12,7 @@
 #define NMPC_MODEL_MASS_KG  2.485
 #define NMPC_GRAVITY_M_S2   9.81
 
+
 /*###########################################################################################################################################################*/
 /*Local fFunctions */
 
@@ -105,18 +106,23 @@ void NMPC_ControllerUpdate(s_NMPC *nmpc, s_drone_data *drone)
 	// --------------------------------------------------------------------------------------------------------
 	// Set NMPC controller reference values //
 	static double x_ref[NMPC_NX] = {0};		// Reset everything
+	e_flight_command horizontal_command = COMM_LAND;
 
 	if (drone->data.flag_land_now)
 	{
 	    // Cancel current flight path execution
 		drone->flight_status = STATUS_FLIGHT_LANDING;
 		drone->regulators.nmpc_set_new_ref = 1;
-		land_now(&drone->flight_path, x_ref, drone->position.position_x, drone->position.position_y, x_current[2]);
+		land_now(&drone->flight_path, x_ref, x_current[0], x_current[1], x_current[2]);
 	}
 	else
 	{
+		horizontal_command = drone->flight_path.flight_path[drone->flight_path.command_index].command;
 		execute_flight_command(&drone->flight_path, x_ref, x_current[2]);
 	}
+
+	// Add horizontal position stabilization to the reference generated above.
+	apply_horizontal_outer_loop(horizontal_command, x_current, drone->position.Yaw * NMPC_DEG_TO_RAD, drone->position.optical_flow_valid, x_ref);
 
 	static double u_ref[NMPC_NU] = {
 	    U_HOVER_TRIM_INITIAL_PERCENT, // adapted below for battery/temperature changes

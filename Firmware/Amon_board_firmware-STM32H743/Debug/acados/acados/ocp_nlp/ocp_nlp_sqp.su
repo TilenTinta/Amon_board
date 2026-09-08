@@ -17,8 +17,7 @@
 ../acados/acados/ocp_nlp/ocp_nlp_sqp.c:83:7:ocp_nlp_sqp_opts_assign	24	static
 ../acados/acados/ocp_nlp/ocp_nlp_sqp.c:185:6:ocp_nlp_sqp_opts_get	16	static
 ../acados/acados/ocp_nlp/ocp_nlp_sqp.c:329:6:ocp_nlp_sqp_work_get	16	static
-C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/acados/acados/utils/strsep.h:42:20:extract_module_name.constprop	24	static
-../acados/acados/ocp_nlp/ocp_nlp_sqp.c:947:6:ocp_nlp_sqp_get	304	static
-../acados/acados/ocp_nlp/ocp_nlp_sqp.c:137:6:ocp_nlp_sqp_opts_set	288	static
+../acados/acados/ocp_nlp/ocp_nlp_sqp.c:947:6:ocp_nlp_sqp_get	296	static
 ../acados/acados/ocp_nlp/ocp_nlp_sqp.c:474:5:ocp_nlp_sqp	208	static
 ../acados/acados/ocp_nlp/ocp_nlp_sqp.c:863:5:ocp_nlp_sqp_precompute	56	static
+../acados/acados/ocp_nlp/ocp_nlp_sqp.c:137:6:ocp_nlp_sqp_opts_set	288	static

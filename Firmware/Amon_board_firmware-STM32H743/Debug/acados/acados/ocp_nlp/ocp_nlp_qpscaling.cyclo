@@ -10,6 +10,6 @@
 ../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:253:6:ocp_nlp_qpscaling_memory_get	9
 ../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:415:6:ocp_nlp_qpscaling_precompute	4
 ../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:483:6:ocp_nlp_qpscaling_compute_obj_scaling_factor	5
-../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:545:6:ocp_nlp_qpscaling_scale_constraints	10
+../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:545:6:ocp_nlp_qpscaling_scale_constraints	11
 ../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:638:6:ocp_nlp_qpscaling_scale_qp	8
 ../acados/acados/ocp_nlp/ocp_nlp_qpscaling.c:668:6:ocp_nlp_qpscaling_rescale_solution	10
