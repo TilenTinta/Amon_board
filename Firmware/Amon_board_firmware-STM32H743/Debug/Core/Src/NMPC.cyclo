@@ -1,4 +1,4 @@
-../Core/Src/nmpc.c:887:13:NMPC_ApplyCachedWarmStart.part.0	3
+../Core/Src/nmpc.c:876:13:NMPC_ApplyCachedWarmStart.part.0	3
 ../Core/Src/nmpc.c:339:5:NMPC_Init	5
 ../Core/Src/nmpc.c:372:5:NMPC_SetThrustScale	3
 ../Core/Src/nmpc.c:394:6:NMPC_ResetActuatorEstimator	2
@@ -7,6 +7,6 @@
 ../Core/Src/nmpc.c:522:5:NMPC_SetAppliedControl	4
 ../Core/Src/nmpc.c:546:5:NMPC_SetReference	7
 ../Core/Src/nmpc.c:589:5:NMPC_SetEdfOperatingLimits	6
-../Core/Src/nmpc.c:735:5:NMPC_Solve	35
-../Core/Src/nmpc.c:841:6:NMPC_GetControl	4
-../Core/Src/nmpc.c:859:6:NMPC_DeInit	3
+../Core/Src/nmpc.c:725:5:NMPC_Solve	51
+../Core/Src/nmpc.c:830:6:NMPC_GetControl	4
+../Core/Src/nmpc.c:848:6:NMPC_DeInit	3

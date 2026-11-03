@@ -464,14 +464,20 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     // change only the non-zero elements:
     yref_0[2] = 1;
     yref_0[6] = 1;
+    yref_0[14] = -0.1918116847941768;
+    yref_0[15] = 0.02199114857512855;
+    yref_0[16] = -0.06073745796940267;
+    yref_0[17] = 0.19931660057775244;
     yref_0[18] = 82;
+    yref_0[19] = -10.99;
+    yref_0[20] = 1.26;
+    yref_0[21] = -3.48;
+    yref_0[22] = 11.42;
     ocp_nlp_cost_model_set(nlp_config, nlp_dims, nlp_in, 0, "yref", yref_0);
     free(yref_0);
 
    double* W_0 = calloc(NY0*NY0, sizeof(double));
     // change only the non-zero elements:
-    W_0[0+(NY0) * 0] = 0.02;
-    W_0[1+(NY0) * 1] = 0.02;
     W_0[2+(NY0) * 2] = 2.4;
     W_0[3+(NY0) * 3] = 0.32;
     W_0[4+(NY0) * 4] = 0.32;
@@ -479,7 +485,7 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     W_0[6+(NY0) * 6] = 1;
     W_0[7+(NY0) * 7] = 250;
     W_0[8+(NY0) * 8] = 140;
-    W_0[9+(NY0) * 9] = 66;
+    W_0[9+(NY0) * 9] = 80;
     W_0[10+(NY0) * 10] = 1.7;
     W_0[11+(NY0) * 11] = 1.8;
     W_0[12+(NY0) * 12] = 0.02;
@@ -489,8 +495,8 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     W_0[16+(NY0) * 16] = 0.00004938271604938272;
     W_0[17+(NY0) * 17] = 0.00004938271604938272;
     W_0[18+(NY0) * 18] = 0.15;
-    W_0[19+(NY0) * 19] = 0.014693877551020407;
-    W_0[20+(NY0) * 20] = 0.014693877551020407;
+    W_0[19+(NY0) * 19] = 0.0163265306122449;
+    W_0[20+(NY0) * 20] = 0.0163265306122449;
     W_0[21+(NY0) * 21] = 0.0163265306122449;
     W_0[22+(NY0) * 22] = 0.0163265306122449;
     ocp_nlp_cost_model_set(nlp_config, nlp_dims, nlp_in, 0, "W", W_0);
@@ -530,7 +536,15 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     // change only the non-zero elements:
     yref[2] = 1;
     yref[6] = 1;
+    yref[14] = -0.1918116847941768;
+    yref[15] = 0.02199114857512855;
+    yref[16] = -0.06073745796940267;
+    yref[17] = 0.19931660057775244;
     yref[18] = 82;
+    yref[19] = -10.99;
+    yref[20] = 1.26;
+    yref[21] = -3.48;
+    yref[22] = 11.42;
 
     for (int i = 1; i < N; i++)
     {
@@ -539,8 +553,6 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     free(yref);
     double* W = calloc(NY*NY, sizeof(double));
     // change only the non-zero elements:
-    W[0+(NY) * 0] = 0.02;
-    W[1+(NY) * 1] = 0.02;
     W[2+(NY) * 2] = 2.4;
     W[3+(NY) * 3] = 0.32;
     W[4+(NY) * 4] = 0.32;
@@ -548,7 +560,7 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     W[6+(NY) * 6] = 1;
     W[7+(NY) * 7] = 250;
     W[8+(NY) * 8] = 140;
-    W[9+(NY) * 9] = 66;
+    W[9+(NY) * 9] = 80;
     W[10+(NY) * 10] = 1.7;
     W[11+(NY) * 11] = 1.8;
     W[12+(NY) * 12] = 0.02;
@@ -558,8 +570,8 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     W[16+(NY) * 16] = 0.00004938271604938272;
     W[17+(NY) * 17] = 0.00004938271604938272;
     W[18+(NY) * 18] = 0.15;
-    W[19+(NY) * 19] = 0.014693877551020407;
-    W[20+(NY) * 20] = 0.014693877551020407;
+    W[19+(NY) * 19] = 0.0163265306122449;
+    W[20+(NY) * 20] = 0.0163265306122449;
     W[21+(NY) * 21] = 0.0163265306122449;
     W[22+(NY) * 22] = 0.0163265306122449;
 
@@ -612,13 +624,15 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     // change only the non-zero elements:
     yref_e[2] = 1;
     yref_e[6] = 1;
+    yref_e[14] = -0.1918116847941768;
+    yref_e[15] = 0.02199114857512855;
+    yref_e[16] = -0.06073745796940267;
+    yref_e[17] = 0.19931660057775244;
     ocp_nlp_cost_model_set(nlp_config, nlp_dims, nlp_in, N, "yref", yref_e);
     free(yref_e);
 
     double* W_e = calloc(NYN*NYN, sizeof(double));
     // change only the non-zero elements:
-    W_e[0+(NYN) * 0] = 0.06;
-    W_e[1+(NYN) * 1] = 0.06;
     W_e[2+(NYN) * 2] = 7.199999999999999;
     W_e[3+(NYN) * 3] = 0.96;
     W_e[4+(NYN) * 4] = 0.96;
@@ -626,7 +640,7 @@ void amon_model_acados_setup_nlp_in(amon_model_solver_capsule* capsule, const in
     W_e[6+(NYN) * 6] = 3;
     W_e[7+(NYN) * 7] = 750;
     W_e[8+(NYN) * 8] = 420;
-    W_e[9+(NYN) * 9] = 198;
+    W_e[9+(NYN) * 9] = 240;
     W_e[10+(NYN) * 10] = 5.1;
     W_e[11+(NYN) * 11] = 5.4;
     W_e[12+(NYN) * 12] = 0.06;

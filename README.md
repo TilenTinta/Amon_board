@@ -1,13 +1,10 @@
-# Amon Board — Flight Controller & Firmware
+# Amon Board — Flight Controller Hardware and Firmware
 
-**Project Status:** In Progress
+Amon Board is the custom flight controller used by the Amon Lander. This repository contains the PCB designs, embedded firmware, hardware documentation, datasheets, and development data for several board generations.
 
-# Description:
-Flight controller hardware and firmware used in the Amon Lander project. Two hardware lines are maintained:
-- **Board v1 (ESP32 WROOM-32)** — never released (critical error).
-- **Board v2 (STM32F405)** — the current, working design.
-- **Board v3 (STM32H743VIT6)** — in development.
-- **Board v4 (STM32xxx (Zephyr) + Raspberry Pi CM4)** — the next-gen design with a new MCU running Zephyr RTOS and a companion **Raspberry Pi Compute Module 4 (CM4)**.
+> **Project status:** Active development. Board v2 is the proven STM32F405 platform, Board v3 is the current STM32H743 platform, and Board v4 explores a Zephyr-based controller with a Raspberry Pi CM4 companion computer.
+
+![Amon Board v3](Images/PCB_v3_1.PNG)
 
 > Part of the Amon Lander project:
 >
@@ -18,323 +15,190 @@ Flight controller hardware and firmware used in the Amon Lander project. Two har
 > - **Amon Ground Control** — desktop GCS for telemetry & control  
 >   https://github.com/TilenTinta/Amon_GroundControl_Software
 
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Hardware Versions](#hardware-versions)
-  - [Board v2 — STM32F405](#board-v1--stm32f405)
-  - [Board v3 — STM32H743](#board-v1--stm32h743)
-  - [Board v4 — Zephyr + CM4](#board-v2--zephyr--cm4)
-- [Version Matrix](#version-matrix)
-- [Repository Structure](#repository-structure)
-- [Getting Started](#getting-started)
-  - [Build & Flash: Board v2 & v3](#build--flash-board-v1)
-  - [Build & Flash: Board v4 (Zephyr)](#build--flash-board-v2-zephyr)
-  - [First Boot: CM4 Companion](#first-boot-cm4-companion)
-- [Calibration & Testing](#calibration--testing)
-- [Roadmap](#roadmap)
-- [Status & Disclaimer](#status--disclaimer)
-- [License](#license)
-- [Acknowledgments](#acknowledgments)
-
----
-
 ## Overview
 
-This board is a custom flight controller for **Amon Lander**. The **v2** generation uses an **STM32F405RGT6 (LQFP-64)** and a hand-written firmware stack (drivers from scratch, for learning and control). Because of the flight algorithm planned to be used in this project, the decision was made to modify the current **v2** PCB with a new MCU. This is the **STM32H743VIT6 (LQFP-100)** and to fix some issues and add features that were missing or incorrect in the previous version. A **v3** generation is being designed around a **Zephyr-supported MCU** for real-time control, that will be paired with a **Raspberry Pi CM4** for high-level tasks (GCS link, logging, navigation stack, future CV/ML, etc.) in **v4**.
+Amon Board was created as a learning-focused flight-control platform, with the electronics, firmware, device drivers, telemetry, logging, and control integration developed as part of the wider Amon Lander project.
 
-Everything was built from the ground up — **electronics, firmware, and software**. Most tools used are **free** and widely available to makers. Expect a learning-first approach over simplicity: some solutions could be easier, but the point is to **learn and explore**.
+The hardware has evolved through four generations:
 
----
+- **Board v1 — ESP32-WROOM-32:** an early prototype that exposed critical design problems and was never released as a working flight controller.
+- **Board v2 — STM32F405RGT6:** the first working board and firmware platform.
+- **Board v3 — STM32H743VIT6:** a higher-performance revision with an updated power system, integrated radio hardware, additional sensors, and enough processing capacity for advanced control algorithms.
+- **Board v4 — Zephyr + Raspberry Pi CM4:** a next-generation architecture under development, separating deterministic real-time control from higher-level companion-computer tasks.
 
-## Hardware Versions
+The firmware includes sensor acquisition, state estimation, actuator control, radio communication, telemetry, onboard logging, autonomous-flight logic, and acados-based nonlinear model-predictive control (NMPC).
 
-### Board v1 — ESP32 WROOM-32
+## Hardware versions
 
-**Highlights**
+### Board v1 — ESP32-WROOM-32
 
-- **MCU:** ESP32 WROOM-32 module
-- **Power & Protection**
-  - Dual vertical **XT60** inputs (PCB PWR and EDF voltage)
-  - **Reverse-polarity diode**
-  - Max input tested: **12 V**
-  - Two **LDO regulators**: 3.3V (MCU/sensors) & 5V/5A (servos)
-- **Sensors**
-  - **MPU6050** (IMU)
-  - **BME280** (temp/pressure/humidity)
-  - TOF connector for **VL53L1X**
-- **Navigation & Comms**
-  - **GPS** connector (GY-NEO6MV2)
-  - **single NRF24L01+ PA/LNA** (RX–TX) module
-  - **ESP32 WiFi** can be used for communication
-- **I/O**
-  - **PWM:** 4× servos + 1× EDF
-  - Expansion: **SPI** & **I²C** headers
-  - **USB** with surge protection (over CH340C)
-  - **4-pin JTAG** header
-  - **RGB status LED**
-  - **Buzzer**
-- **Storage:** **microSD** slot
-- **PCB:** 4-layer
+Board v1 established the original architecture but did not become a usable flight controller.
 
-**Firmware (v1)**
-- **Status:** Never really worked (ESP32 was eliminated from the project)
+Key features:
 
-<img src="https://github.com/TilenTinta/Amon_Board/blob/main/Images/PCB_v1_1.png" height="600">
+- ESP32-WROOM-32 module
+- MPU6050 IMU and BME280 environmental sensor
+- VL53L1X time-of-flight, GPS, SPI, and I²C connections
+- One NRF24L01+ PA/LNA radio module
+- Four servo PWM outputs and one EDF output
+- microSD storage, RGB status LED, buzzer, USB-to-serial, and JTAG
+- Four-layer PCB with separate 3.3 V and 5 V regulation
+
+![Amon Board v1](Images/PCB_v1_1.png)
 
 ### Board v2 — STM32F405
 
-**Highlights**
+Board v2 is the first working Amon flight controller. It uses an STM32F405RGT6 Cortex-M4 MCU running at up to 168 MHz with 1 MB of flash.
 
-- **MCU:** STM32F405RGT6 (LQFP-64) - Cortex M4, 168MHz, 196kB RAM, 1MB Flash
-- **Power & Protection**
-  - Dual vertical **XT60** inputs (PCB PWR and EDF voltage)
-  - **Reverse-polarity diode**
-  - Max input tested: **12 V**
-  - Two **buck regulators**: 3.3 V (MCU/sensors) & 5 V (servos), ~5 A each
-- **Switching/Startup:** Power-on by battery insertion or external switch on a terminal
-- **Grounding:** Grounded mounting holes
-- **Sensors**
-  - **MPU6050** (IMU)
-  - **BME280** (temp/pressure/humidity)
-  - **HMC5883L** (compass) *added later
-  - TOF connector for **VL53L1X**
-- **Navigation & Comms**
-  - **GPS** connector (GY-NEO6MV2; also reused for calibration)
-  - **2× NRF24L01+ PA/LNA** (RX–TX)
-- **I/O**
-  - **PWM:** 4× servos + 1× EDF (configurable)
-  - Expansion: **SPI** & **I²C** headers
-  - **USB OTG** with surge protection
-  - **10-pin JTAG** header
-  - **RGB status LED**
-- **Storage:** External flash (telemetry) + **microSD** slot
-- **PCB:** 4-layer, working but slated for a future revision/refresh
+Key features:
 
-**Firmware (v2)**
+- STM32F405RGT6 in LQFP-64
+- MPU6050, BME280, HMC5883L, and VL53L1X support
+- GPS/calibration connector
+- Two NRF24L01+ PA/LNA radio modules
+- Four servo PWM outputs and one configurable EDF output
+- USB OTG, ten-pin debug header, RGB status LED, external flash, and microSD
+- Dual XT60 inputs and regulated 3.3 V and 5 V rails
+- Four-layer PCB
 
-- **Approach:** Minimal dependencies; **drivers from scratch** (for learning)  
-- **Status:** Runs and evolves; some drivers may still have rough edges  
-- **Focus:** Bring-up, sensor fusion, basic control loops, telemetry logging and transmition...
+The bare-metal firmware uses STM32 HAL where appropriate while retaining custom application drivers and control code. It supports sensor fusion, telemetry, logging, actuator control, and autonomous flight.
 
-> ![PCBv2_1](https://github.com/TilenTinta/Amon_Board/blob/main/Images/PCB_v2_1.PNG)
+![Amon Board v2](Images/PCB_v2_1.PNG)
 
 ### Board v3 — STM32H743
 
-**Highlights**
+Board v3 expands the v2 design around the STM32H743VIT6 Cortex-M7 MCU, running at up to 480 MHz with 2 MB of flash and 1 MB of RAM. The additional computing capacity supports the acados NMPC solver and more advanced autonomous-flight functions.
 
-- **MCU:** STM32H743VIT66 (LQFP-100) - Cortex M7, 480MHz, 1MB RAM, 2MB Flash
-- **Power & Protection**
-  - Dual horizontal **XT60** inputs (PCB PWR and EDF voltage)
-  - **Reverse-polarity diode**
-  - Max input tested: **12 V**
-  - Three **buck regulators**: 3.3 V (MCU/sensors) & 5 V (ESC and placeholder) & 7.2 V (servos), ~5 A each + more stable voltage
-- **Switching/Startup:** Power-on sequence 3.3V -> 5V -> 7.2V (monitoring of regulators output voltages and enable/disable function)
-- **Grounding:** Grounded mounting holes
-- **Sensors**
-  - **MPU6050** (IMU)
-  - **BME280** (temp/pressure/humidity)
-  - **HMC5883L** (compass)
-  - Connector for TOF - **VL53L1X**
-  - Connector for optical flow - **PMW3901**
-- **Navigation & Comms**
-  - Connector for GPS module -**GY-NEO6MV2**
-  - **2× NRF24L01+ PA/LNA** (RX–TX) now on PCB - eliminated use of modules
-  - **USB** over serial chip (CH340G) - eliminated use of USB OTG
-- **I/O**
-  - **PWM:** 4× servos + 1× EDF
-  - Expansion: **SPI** & **I²C** headers
-  - **10-pin JTAG** header (Olimex HAB-VCR-010-LF)
-  - **RGB status LED**
-  - **Single RED status LED**
-  - Three connector low **LED modules** and additional AUX connector for future use
-- **Storage:** External flash (telemetry) + **microSD** slot
-- **PCB:** 4-layer
+Key features:
 
-**Firmware (v3)**
+- STM32H743VIT6 in LQFP-100
+- MPU6050, BME280, HMC5883L, VL53L1X, and PMW3901 connections
+- GPS connector
+- Two onboard NRF24L01+ PA/LNA radio paths
+- Four servo PWM outputs and one EDF output
+- USB-to-serial through CH340G and a ten-pin JTAG/SWD header
+- External flash, microSD, RGB and red status LEDs, external LED-module connectors, and an auxiliary connector
+- Sequenced and monitored 3.3 V, 5 V, and 7.2 V rails
+- Four-layer PCB
 
-- **Base:** Firmware is fully based on **Firmware v2**
-- **Approach:** Minimal dependencies; **drivers from scratch** (for learning)  
-- **Status:** Runs and evolves; some drivers may still have rough edges  
-- **Focus:** sensor fusion, advance control algorithms, telemetry logging and transmition...
+The v3 firmware builds on v2 and adds updated drivers, optical-flow support, flight-path execution, expanded diagnostics, and NMPC integration.
 
-> ![PCBv3_1](https://github.com/TilenTinta/Amon_Board/blob/main/Images/PCB_v3_1.PNG)
+![Amon Board v3](Images/PCB_v3_1.PNG)
 
----
+### Board v4 — Zephyr + Raspberry Pi CM4
 
-### Board v4 — Zephyr + CM4
+Board v4 is an experimental next-generation architecture. A Zephyr-supported MCU is intended to handle deterministic real-time work, while a Raspberry Pi Compute Module 4 handles higher-level services.
 
-**Architecture (planned / in development)**
+Planned MCU responsibilities:
 
-- **Real-time MCU (Zephyr)**  
-  - New MCU (TBD; Zephyr-supported) handles **Real-time**:
-    - Sensor acquisition & fusion
-    - Control loops (attitude/rate, TVC/actuators, EDF control)
-    - Safety interlocks & failsafes
-    - Deterministic logging (to QSPI flash / SD)
-  - **Zephyr RTOS** app with:
-    - Devicetree-based pin/peripheral config
-    - Workqueues/threads for IMU, baro, magnetometer, TOF, PWM
-    - Shell/CLI over UART/USB for diagnostics
-    - Config storage (NVS) and firmware update hooks
+- Sensor acquisition and fusion
+- Attitude, rate, actuator, and EDF control loops
+- Safety interlocks and failsafes
+- Deterministic logging and communication with the companion computer
+- Device-tree-based peripheral configuration and diagnostic interfaces
 
-- **Companion Computer — Raspberry Pi CM4**  
-  - Runs services for:
-    - Ground link, mission control, high-rate logging
-    - Navigation stack expansion (mapping, state estimation helpers)
-    - Future CV/ML applications (optional)
-  - **Link to MCU:** UART (primary) + SPI/CAN (optional)  
-  - **Services:** Telemetry bridge (to Amon Link), data recorder, configuration UI server
-  - **OS:** Raspberry Pi OS Lite (or other lightweight Linux)
+Planned CM4 responsibilities:
 
-**Electrical**
-- Robust power tree with multiple separated rails for servos/EDF vs logic
-- MCU - CM4 isolation where needed (level shifting/ESD)
-- On-board mass storage for logs (eMMC on CM4 + SD/QSPI on MCU)
-- External debug: SWD/JTAG for MCU; USB-C or Ethernet for CM4
+- Ground-link and mission services
+- High-rate logging and configuration tools
+- Navigation-stack expansion
+- Future computer-vision or machine-learning experiments
 
-**Firmware (v4)**
+The proposed MCU-to-CM4 connection uses UART as the primary interface, with SPI or CAN available for future expansion. This design is still evolving, so interfaces and component choices may change.
 
-- **Zephyr** application (modules: sensors, control, comms, storage)
-- **IPC format:** CBOR/Protobuf frame over UART (CRC-guarded)
-- **Bootloaders & Updates:** MCU bootloader (serial/DFU), CM4 apt-based or containerized deployment
-- **Testing:** HIL hooks; replay logs for control tuning
+## Version comparison
 
----
+| Capability | v1 — ESP32 | v2 — STM32F405 | v3 — STM32H743 | v4 — Zephyr + CM4 |
+| --- | --- | --- | --- | --- |
+| Status | Unsuccessful prototype | Working | Active/current development | Experimental development |
+| Main processor | ESP32-WROOM-32 | STM32F405RGT6 | STM32H743VIT6 | Zephyr-supported MCU, TBD |
+| Architecture | Standalone | Bare-metal MCU | Bare-metal MCU | Real-time MCU + Linux companion |
+| Radio | 1× NRF24L01+ module | 2× NRF24L01+ modules | 2× onboard NRF24L01+ paths | TBD |
+| Storage | microSD | External flash + microSD | External flash + microSD | MCU storage + CM4 eMMC |
+| Actuator outputs | 4× servo + 1× EDF | 4× servo + 1× EDF | 4× servo + 1× EDF | Controlled by the real-time MCU |
+| Control software | Prototype only | Autonomous control | Autonomous control + acados NMPC | Planned Zephyr control modules |
+| PCB | Four layers | Four layers | Four layers | TBD |
 
-## Version Matrix
+## Firmware
 
-## Version Matrix
+### STM32F405 firmware
 
-| Capability                  | Board v1 — ESP32 | Board v2 — STM32F405 | Board v3 — STM32H743 | Board v4 — Zephyr + CM4 |
-|----------------------------|------------------|----------------------|----------------------|--------------------------|
-| MCU                         | ESP32 WROOM-32   | STM32F405RGT6        | STM32H743VIT6        | **TBD (Zephyr-supported)** |
-| RTOS                        | None             | None (bare-metal)    | None (bare-metal)    | **Zephyr RTOS**          |
-| Companion Computer          | —                | —                    | —                    | **Raspberry Pi CM4**     |
-| Sensors                     | MPU6050, BME280, VL53L1X | MPU6050, BME280, HMC5883L, VL53L1X | MPU6050, BME280, HMC5883L, VL53L1X | Same class; final selection TBD |
-| Radio                       | 1× NRF24L01+ PA/LNA | 2× NRF24L01+ PA/LNA | 2× NRF24L01+ PA/LNA | TBD (NRF / other via MCU or CM4) |
-| Navigation                  | GPS (GY-NEO6MV2) | GPS (GY-NEO6MV2)     | GPS (GY-NEO6MV2)     | GPS via MCU or CM4 module |
-| Storage                     | microSD          | Flash + microSD      | Flash + microSD      | CM4 eMMC + MCU flash/SD  |
-| USB                         | USB (CH340C)     | USB OTG              | USB OTG + CH340G     | USB (MCU + CM4)          |
-| Programming / Debug         | 4-pin JTAG       | 10-pin JTAG          | 10-pin JTAG          | SWD/JTAG (MCU) + SSH/USB/Ethernet (CM4) |
-| PWM Outputs                 | 4× servos + 1× EDF | 4× servos + 1× EDF | 4× servos + 1× EDF | Same (handled by MCU)    |
-| Expansion                   | SPI, I²C         | SPI, I²C             | SPI, I²C             | SPI, I²C, UART, CAN (planned) |
-| Power                       | XT60, LDO (3.3V + 5V/5A) | XT60, buck (3.3V + 5V/5A + 7.2V) | XT60, improved buck (3.3V + 5V/5A) | Segregated rails, higher headroom (TBD) |
-| PCB                         | 4-layer          | 4-layer              | 4-layer              | TBD                      |
-| Firmware Status             | Not working    | Working, evolving | In development | In development        |
-| Firmware Approach           | —                | Bare-metal, custom drivers | Based on v2, improved | Zephyr modules + Linux services |
-| Firmware Updates            | USB              | JTAG/SWD/DFU         | JTAG/SWD/DFU         | MCU bootloader + CM4 (apt/container) |
+The v2 source is in [`Firmware/Amon_board_firmware-STM32F405`](Firmware/Amon_board_firmware-STM32F405/). It contains the STM32Cube project, custom drivers, communication and logging code, autonomous-flight logic, and generated acados components.
 
----
+### STM32H743 firmware
 
-## Getting Started
+The v3 source is in [`Firmware/Amon_board_firmware-STM32H743`](Firmware/Amon_board_firmware-STM32H743/). This is the active high-performance firmware line and includes PMW3901 optical flow, flight-command execution, model selection, NMPC diagnostics, and the generated acados solver.
 
-### Build & Flash: Board v1
+### Zephyr and CM4 experiments
 
-1. **Clone**
-   ```bash
-   git clone https://github.com/<your-org-or-user>/Amon_Board.git
-   cd Amon_Board/firmware/Amon_board_firmware-MCU
-   ```
-2. **Toolchain**
-   - Install `arm-none-eabi-gcc` and your preferred STM32 flashing tool.
-3. **Configure - can be automatic**
-   - Target: **STM32F405RG**; enable FPU; set clock tree; verify linker script.
-4. **Build**
-   ```bash
-   make
-   ```
-   or use your IDE’s Build action.
-5. **Flash**
-   - Via **JTAG/SWD** (10-pin header) using your probe (ST-Link, J-Link, etc.).
-6. **Verify**
-   - Rails at 5 V/3.3 V, sensor presence on I²C/SPI, status RGB LED patterns.
+The v4 work is in [`Firmware/Amon_board_firmware-STM32H743-RPi_CM4`](Firmware/Amon_board_firmware-STM32H743-RPi_CM4/). It currently contains a Zephyr application and custom board definition, build scripts, Docker setup, and early Raspberry Pi-side CMake modules. Treat this area as experimental rather than production-ready.
 
----
+## Building and flashing
 
-### Build & Flash: Board v2 (Zephyr)
-Instructions bellow are only "place holder". Detailed instructions will be provided once the development will be started. For flashing and debugging will be used Segger Ozone software.
+### Board v2 and v3
 
-1. **Prerequisites**
-   - Install **Zephyr SDK**, Python, CMake, Ninja.
-   - Install **west**: `pip install west`
-2. **Get Sources**
-   ```bash
-   cd Amon_Board/firmware/v2-zephyr
-   west init -l .
-   west update
-   ```
-3. **Board Definition**
-   - Use the custom board under `boards/amon_v2/` (edit SoC, pins, clocks, and flash layout as needed).
-4. **Build**
-   ```bash
-   west build -b amon_v2 app
-   ```
-5. **Flash**
-   ```bash
-   west flash
-   ```
-6. **Console**
-   ```bash
-   west espressif monitor   # or 'west zephyr monitor' / minicom, depending on target
-   ```
-   *(Choose the appropriate monitor command for your MCU/OS.)*
+The STM32 projects include Cube configuration files, linker scripts, startup code, and IDE launch/debug files. A typical workflow is:
 
----
+1. Open the matching firmware directory in STM32CubeIDE.
+2. Select the correct MCU target and build configuration.
+3. Build the project and review flash/RAM usage.
+4. Connect through the board's JTAG/SWD header with a compatible probe.
+5. Flash and debug with STM32CubeIDE, OpenOCD, or the included SEGGER Ozone project.
+6. Before connecting actuators, verify the regulated rails, MCU startup, sensor buses, and status LEDs.
 
-### First Boot: CM4 Companion
+Do not flash v2 firmware onto v3 hardware or vice versa. The MCU, pinout, clocks, power monitoring, and peripheral configuration differ.
 
-1. **Flash OS**
-   - Install **Raspberry Pi OS Lite** to CM4’s eMMC or carrier-board storage.
-2. **Enable Interfaces**
-   - `sudo raspi-config` → enable UART, I2C, SPI as needed.
-3. **Install Services**
-   ```bash
-   sudo apt update
-   sudo apt install python3-pip git
-   git clone https://github.com/<your-org-or-user>/amon-cm4-services.git
-   cd amon-cm4-services && ./install.sh
-   ```
-   - Starts a telemetry bridge (serial↔TCP/gRPC), data logger, and config UI.
-4. **Connect to MCU**
-   - Wire UART (and optionally SPI/CAN) between CM4 and MCU.
-   - Confirm link with a ping/handshake command.
-5. **Network Access**
-   - SSH into CM4; forward telemetry to **Amon Ground Control** over Wi-Fi/Ethernet.
+### Zephyr prototype
 
----
+Setup and build helpers are available in `Firmware/Amon_board_firmware-STM32H743-RPi_CM4/Zephyr/scripts/`. The custom Zephyr board definition is named `amon_board_v2` internally; this is a development identifier and should not be confused with the STM32F405 hardware generation.
 
-## Calibration & Testing
+The Zephyr/CM4 implementation is incomplete. Verify the selected target, device tree, pin assignments, and power architecture before building or connecting hardware.
 
-- **GPS/Calibration Port:** The v2 GPS connector doubles as a calibration interface during bring-up. PCB v3 do this over USB.  
-- **Telemetry:** Log to external flash/microSD (v2 & v3) or CM4 eMMC + MCU storage (v4).  
-- **LED Status:** On-board RGB LED signals power, init, errors, and link status.  
-- **HIL/Replay (v2):** Reproduce flights by streaming recorded sensor frames back into the MCU (for controller tuning).
+## Calibration and testing
 
----
+- Verify 3.3 V, 5 V, and servo-supply rails before installing the MCU board in the vehicle.
+- Bring up one sensor bus and device at a time; confirm addresses, orientation, sample rates, and error handling.
+- Test servo directions and EDF commands with propulsion disabled first.
+- Calibrate the IMU, magnetometer, range sensor, and optical-flow sensor for the installed orientation.
+- Confirm radio communication, telemetry, onboard logging, and emergency shutdown behavior before powered testing.
+- Replay recorded data and compare estimator/controller behavior before deploying control changes to a flight vehicle.
+- Progress from bench tests to restrained tests and flight only after all safety checks pass.
+
+## Repository structure
+
+```text
+Amon_Board/
+├── Data/       # Development and test data
+├── Datasheet/  # Component documentation
+├── Firmware/   # v2, v3, and experimental v4 firmware
+├── Hardware/   # KiCad projects, manufacturing files, and CAD exports
+├── Images/     # Board renders and build photographs
+├── LICENSE     # MIT license
+└── README.md
+```
 
 ## Roadmap
 
-- **v1**
-   - Failed design
-- **v2**
-  - Incremental driver fixes and documentation cleanup
-  - Manufacturing files refresh (Gerbers/BOM/PNP)
-- **v3**
-   - Modified v2 design with new MCU, connectors, sensors
-   - Modified v2 firmware for new MCU (much higher clock: 168 MHz -> 480MHz)
-   - Development of flight algorithm and controller + first flights 
-- **v4**
-  - Finalize MCU choice and Zephyr board port
-  - Define IPC schema (CBOR/Proto) & reliability (CRC/seq/ACK)
-  - CM4 services (logger, bridge, config UI)
-  - Development of new flight algorithm and controllers + flights 
+- Continue validating and tuning the STM32H743 flight firmware and NMPC controller.
+- Improve driver robustness, diagnostics, and automated regression testing.
+- Cleanly separate generated solver code from handwritten application code.
+- Expand hardware-in-the-loop and recorded-flight replay workflows.
+- Keep manufacturing outputs, schematics, BOMs, and assembly documentation synchronized.
+- Evaluate the Zephyr/CM4 architecture and finalize the v4 MCU and inter-processor interface.
 
----
+## Safety and disclaimer
 
-## Status & Disclaimer
+This is experimental flight-control hardware and software. It is not certified for safety-critical, commercial, or crewed use. Hardware revisions, interfaces, firmware behavior, and documentation may change without notice.
 
-- **Works, but in progress:** v2 firmware runs; development is active and some drivers may still have rough edges.  
-- **New hardware incoming:** v2/v3/v4 will introduce a Zephyr-based MCU and CM4 companion; designs are evolving.
+Always test with propulsion physically disabled first. Use current-limited bench supplies during bring-up, confirm polarity before connecting batteries, provide a reliable emergency shutdown, restrain the vehicle during powered bench tests, and keep people clear of the EDF inlet, exhaust, and moving control surfaces.
+
+## License
+
+The repository is licensed under the [MIT License](LICENSE). Third-party firmware, libraries, footprints, models, and generated components may carry separate licenses; review their license files before redistribution.
+
+## Acknowledgments
+
+- STMicroelectronics and the STM32 ecosystem
+- The Zephyr Project and Raspberry Pi communities
+- The acados, HPIPM, and BLASFEO projects used by the NMPC toolchain
+- Everyone who contributed to hardware assembly, bring-up, testing, and Amon Lander flight development

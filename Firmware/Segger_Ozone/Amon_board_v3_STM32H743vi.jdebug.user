@@ -1,22 +1,23 @@
 
 
 
-Breakpoint=C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Core/Src/PMW3901.c:628:5, State=BP_STATE_DISABLED
-Breakpoint=C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Core/Src/main.c:721:9, State=BP_STATE_DISABLED
-Breakpoint=C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/acados/acados_c/ocp_nlp_interface.c:1382, State=BP_STATE_ON
-OpenDocument="main.c", FilePath="C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Core/Src/main.c", Line=3529
-OpenDocument="Ozone_Watched_Data_1_260811.csv", FilePath="C:/Users/titit/Desktop/Ozone_Watched_Data_1_260811.csv", Line=0
+Breakpoint=C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Core/Src/PMW3901.c:24:5, State=BP_STATE_DISABLED
+Breakpoint=C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Core/Src/main.c:745:9, State=BP_STATE_DISABLED
+Breakpoint=C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/acados/acados_c/ocp_nlp_interface.c:1382, State=BP_STATE_DISABLED
+OpenDocument="main.c", FilePath="C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Core/Src/main.c", Line=3595
+OpenDocument="autopilot.c", FilePath="C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Core/Src/autopilot.c", Line=669
+OpenDocument="nmpc_controler.c", FilePath="C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Core/Src/nmpc_controler.c", Line=78
 OpenDocument="startup_stm32h743vitx.s", FilePath="C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Core/Startup/startup_stm32h743vitx.s", Line=52
-OpenDocument="PMW3901.c", FilePath="C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Core/Src/PMW3901.c", Line=717
+OpenDocument="PMW3901.c", FilePath="C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Core/Src/PMW3901.c", Line=984
 OpenDocument="PMW3901.h", FilePath="C:/DATA/Projects/Amon_Board/Firmware/Amon_board_firmware-STM32H743/Core/Inc/PMW3901.h", Line=39
 OpenToolbar="Debug", Floating=0, x=0, y=0
-OpenWindow="Call Stack", DockArea=RIGHT, x=0, y=0, w=300, h=181, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
-OpenWindow="Registers 1", DockArea=RIGHT, x=0, y=1, w=300, h=365, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0, FilteredItems=[], RefreshRate=1
-OpenWindow="Source Files", DockArea=LEFT, x=0, y=0, w=320, h=106, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
-OpenWindow="Disassembly", DockArea=BOTTOM, x=2, y=0, w=929, h=179, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
-OpenWindow="Memory 1", DockArea=BOTTOM, x=1, y=0, w=300, h=179, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0, EditorAddress=0xE000EF3A
-OpenWindow="Watched Data 1", DockArea=LEFT, x=0, y=1, w=320, h=440, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
-OpenWindow="Console", DockArea=BOTTOM, x=0, y=0, w=305, h=179, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
+OpenWindow="Call Stack", DockArea=RIGHT, x=0, y=0, w=237, h=175, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
+OpenWindow="Registers 1", DockArea=RIGHT, x=0, y=1, w=237, h=381, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0, FilteredItems=[], RefreshRate=1
+OpenWindow="Source Files", DockArea=LEFT, x=0, y=1, w=257, h=387, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
+OpenWindow="Disassembly", DockArea=BOTTOM, x=2, y=0, w=1015, h=169, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
+OpenWindow="Memory 1", DockArea=BOTTOM, x=1, y=0, w=353, h=169, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0, EditorAddress=0xE000EF3A
+OpenWindow="Watched Data 1", DockArea=LEFT, x=0, y=0, w=257, h=169, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
+OpenWindow="Console", DockArea=BOTTOM, x=0, y=0, w=166, h=169, FilterBarShown=0, TotalValueBarShown=0, ToolBarShown=0
 SmartViewPlugin="", Page="", Toolbar="Hidden", Window="SmartView 1"
 TableHeader="Call Stack", SortCol="Function", SortOrder="ASCENDING", VisibleCols=["Function";"Stack Frame";"Source";"PC";"Return Address";"Stack Used"], ColWidths=[170;112;170;100;168;100]
 TableHeader="Source Files", SortCol="File", SortOrder="ASCENDING", VisibleCols=["File";"Status";"Size";"#Insts";"Path"], ColWidths=[216;100;100;100;1196]

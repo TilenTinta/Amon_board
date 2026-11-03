@@ -26,7 +26,8 @@
 #define POS_TOL_M       	 			0.05   // 5 cm
 #define ALT_TOL_M       	 			0.05   // 5 cm
 
-// Outer altitude loop: altitude error [m] -> vertical velocity reference [m/s]
+// --- Outer altitude loop: altitude error [m] -> vertical velocity reference [m/s] ---
+#define USE_Z_OUTER
 #define Z_OUTER_KP                  	0.45f	// 0.35, 0.45, 0.55
 #define Z_DEADBAND_M                	0.05f
 #define VZ_REF_MIN_M_S              	-0.40f	// -0.35, -0.25. -30.0
@@ -37,28 +38,40 @@
 #define VZ_REF_LAND_NOW_SLEW_M_S2		1.5f
 #define AUTOPILOT_UPDATE_DT_S			0.02f // Must be based on NMPC loop timer
 
-// Outer horizontal loop: position error -> velocity -> attitude reference
-//#define USE_XY_OUTER_LOOP				// Uncomment to enable
-#define XY_DEADBAND_M                  	0.05f
-#define XY_OUTER_KP                    	0.20f
-#define VXY_REF_MAX_M_S                	0.15f
-#define VXY_REF_SLEW_M_S2              	0.20f
-#define VXY_OUTER_KP                   	0.30f
-#define XY_ACCEL_REF_MAX_M_S2          	0.25f
-#define XY_TILT_REF_MAX_DEG            	1.50f
-#define XY_TILT_REF_ABS_MAX_DEG        	3.00f
-#define XY_TILT_REF_SLEW_DEG_S         	3.00f
-#define XY_OUTER_MIN_ALT_M             	0.30f
-#define XY_GRAVITY_M_S2                	9.81f
+// --- Outer horizontal loop: position error -> velocity -> attitude reference ---
+#define USE_XY_OUTER_LOOP				// Uncomment to enable
+#define USE_XY_ACCEL_TRIM				// Uncomment to enable
 
-// Geometry used to calculate the attitude reference required for static hover
-//#define XY_THRUST_OFFSET_X_M           0.0025f	// old - wrong
-//#define XY_THRUST_OFFSET_Y_M           0.0015f	// old - wrong
-#define XY_THRUST_OFFSET_X_M  			0.0025f
-#define XY_THRUST_OFFSET_Y_M  			-0.0020f
-#define XY_PITCH_FIN_LEVER_M           	0.1400f
-#define XY_ROLL_FIN_LEVER_M            	0.1400f
+#define XY_OUTER_KP                     0.50f // 0.65f
+#define VXY_OUTER_KP                    1.50f // 1.20f
+#define VXY_OUTER_KI                    0.20f
 
+#define VXY_MEAS_LPF_TAU_S              0.08f
+#define VXY_REF_MAX_M_S                 0.30f
+
+#define XY_ACCEL_REF_MAX_M_S2           1.00f
+#define XY_ACCEL_REF_SLEW_M_S3          2.00f
+#define XY_TRIM_ACCEL_MAX_M_S2          0.65f
+
+#define XY_TILT_REF_MAX_DEG             7.00f
+#define XY_OUTER_MIN_ALT_M              0.05f
+#define XY_GRAVITY_M_S2                 9.81f
+
+// --- Outer yaw loop: yaw angle error -> yaw-rate reference -> yaw-mixer ---
+#define USE_YAW_OUTER					// Uncomment to enable
+#define YAW_OUTER_KP	                0.40f // 0.80f
+#define YAW_RATE_REF_MAX_RAD_S          (5.0f * M_PI / 180.0f) // 15
+#define YAW_RATE_REF_SLEW_RAD_S2        (15.0f * M_PI / 180.0f) // 60
+
+#define USE_YAW_RATE					// Uncomment to enable
+#define YAW_RATE_KP				        3.0
+#define YAW_RATE_KI				        0.4
+#define YAW_RATE_I_MAX_DEG              1.0 // max integral
+#define YAW_RATE_MAX_DEG                3.0
+
+// Compensation of direct body-X/Y fin forces to balance the torque caused by the EDF/CoM offset
+#define XY_BODY_X_ACCEL_FF_M_S2         (-0.08f) // (-0.140f), (-0.06f)
+#define XY_BODY_Y_ACCEL_FF_M_S2         (-0.170f)
 
 // EDF operating limits selected by the active flight command
 #define EDF_MIN_FLIGHT_PERCENT      	60.0
@@ -83,6 +96,26 @@
 
 /*###########################################################################################################################################################*/
 /* Structs & enums */
+
+// X, Y outer loop
+typedef struct {
+	float x_position_ref;
+	float y_position_ref;
+	float vx_ref;
+	float vy_ref;
+	float vx_filtered;
+	float vy_filtered;
+	float acceleration_trim_x;
+	float acceleration_trim_y;
+	float acceleration_ref_x;
+	float acceleration_ref_y;
+	float roll_ref;
+	float pitch_ref;
+	uint8_t outer_loop_active;
+
+} s_xy_outer_loop_diagnostics;
+
+extern s_xy_outer_loop_diagnostics xy_outer_loop_diagnostics;
 
 // Commands
 typedef enum {
@@ -285,7 +318,6 @@ typedef struct {
 	double					u_hover_trim_percent;		// Slowly adapted nominal hover EDF command [%]
 	uint32_t 				flight_start_time;			// Start time of flight
 
-
 } s_path;
 
 
@@ -294,13 +326,10 @@ typedef struct {
 
 uint8_t execute_flight_command(s_path *path_data, double x_ref[NMPC_NX_SIZE], double z_current_m);
 uint8_t command_position_reached(s_flight_command *cmd, double x_current[NMPC_NX_SIZE], double x_ref[NMPC_NX_SIZE]);
-void land_now(s_path *path_data, double x_ref[NMPC_NX_SIZE],
-		double current_x_m, double current_y_m, double z_current_m);
-void apply_horizontal_outer_loop(e_flight_command command,
-		const double x_current[NMPC_NX_SIZE], double yaw_current_rad,
-		uint8_t optical_flow_valid, double x_ref[NMPC_NX_SIZE]);
-void update_hover_trim(s_path *path_data, const double x_ref[NMPC_NX_SIZE],
-		double z_current_m, double vz_current_m_s, double u0_opt_percent,
-		double thrust_vertical_factor);
+void land_now(s_path *path_data, double x_ref[NMPC_NX_SIZE], double current_x_m, double current_y_m, double z_current_m);
+void apply_horizontal_outer_loop(e_flight_command command, const double x_current[NMPC_NX_SIZE], double yaw_current_rad, uint8_t optical_flow_valid, double x_ref[NMPC_NX_SIZE]);
+void apply_yaw_rate_outer_loop(const double x_current[NMPC_NX_SIZE], const double x_ref[NMPC_NX_SIZE], uint8_t nmpc_limiter_enable, double u[NMPC_NU]);
+void reset_horizontal_outer_loop(void);
+void update_hover_trim(s_path *path_data, const double x_ref[NMPC_NX_SIZE], double z_current_m, double vz_current_m_s, double u0_opt_percent, double thrust_vertical_factor);
 
 #endif /* INC_AUTOPILOT_H_ */

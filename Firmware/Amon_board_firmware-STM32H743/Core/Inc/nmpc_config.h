@@ -68,6 +68,13 @@
 #define NMPC_X_WY                11
 #define NMPC_X_WZ                12
 
+
+// Steady-state servo references, from average log values
+#define NMPC_HOVER_SERVO_XP_REF_DEG    (-10.99)
+#define NMPC_HOVER_SERVO_XN_REF_DEG    (  1.26)
+#define NMPC_HOVER_SERVO_YP_REF_DEG    ( -3.48)
+#define NMPC_HOVER_SERVO_YN_REF_DEG    ( 11.42)
+
 #if NMPC_MODEL_SELECTION == NMPC_MODEL_FIRST_ORDER
     #define NMPC_X_THRUST_N       13
     #define NMPC_X_DELTA_1_RAD    14

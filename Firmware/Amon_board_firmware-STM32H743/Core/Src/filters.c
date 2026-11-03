@@ -388,14 +388,14 @@ void Kalman_rawToAngles(s_drone_data *drone, float *roll_angle_accel, float *pit
 *
 * @return  	angle for calculated axis
 */
-float Kalman_Update(s_Kalman *k, float gyro_meas, float accel_angle, float dt)
+float Kalman_UpdateWithR(s_Kalman *k, float gyro_meas, float accel_angle, float dt, float R_measure)
 {
 
 	// Q_angle		How much expect the angle to change unpredictably / filter response to gyro, Range: 0.0001 - 0.01
 	// Q_bias		How quickly gyro bias can change / how fast filter learns bias, Range: 0.001 - 0.01
 	// R_measure	How noisy accelerometer is / how much to trust accelerometer, range: 0.01 - 0.5
 
-	/*
+	/* ChatGPT razlaga:
 	V Kalmanovem filtru imaš dve ključni matriki, ki ju moraš nastaviti:
 
 	Q – procesni šum
@@ -407,8 +407,8 @@ float Kalman_Update(s_Kalman *k, float gyro_meas, float accel_angle, float dt)
 
 	To sta tuning parametra. Ne nastavljaš “ojačevalnika”, ampak fizični pomen šuma.
 
-	Če povečaš Q → filter postane bolj odziven na meritve.
-	Če povečaš R → filter postane bolj gladek in zaupa modelu.
+	Če povečaš Q -> filter postane bolj odziven na meritve.
+	Če povečaš R -> filter postane bolj gladek in zaupa modelu.
 
 	Zelo pomembno: če Q ali R nastaviš napačno, filter ne bo nestabilen v klasičnem smislu (kot PID), ampak bo ali preveč počasen ali preveč šumen.
 	*/
@@ -435,7 +435,10 @@ float Kalman_Update(s_Kalman *k, float gyro_meas, float accel_angle, float dt)
 	k->P11 = P11 + Q_bias * dt;
 
 	// --- Measurement Noise (R) ---
-	const float R_measure = 0.01f;	// Measurement noise - TUNE!
+	if (!isfinite(R_measure) || R_measure < 1.0e-6f)
+	{
+		R_measure = KALMAN_R_ACCEL_GROUND;
+	}
 
 	// --- Innovation / Surprise factor ---
 	// y = z - Hx̂⁻
@@ -466,6 +469,12 @@ float Kalman_Update(s_Kalman *k, float gyro_meas, float accel_angle, float dt)
 	k->P11 -= K1 * P01_temp;
 
 	return k->angle;
+}
+
+
+float Kalman_Update(s_Kalman *k, float gyro_meas, float accel_angle, float dt)
+{
+	return Kalman_UpdateWithR(k, gyro_meas, accel_angle, dt, KALMAN_R_ACCEL_GROUND);
 }
 
 

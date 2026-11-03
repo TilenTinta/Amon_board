@@ -609,25 +609,117 @@ int main(void)
 	  		  {
 	  			  IRQ_200HzLoopEN = 0;
 
+	  			  // Enable data transition over UART for identification - test za fft gyrota
+				  #ifndef TEST_SEQUENCE
+					if (AmonDrone.identifications.flag_test_moment) AmonDrone.uart_buffer.flag_new_uart_tx_data = 1;
+					if (AmonDrone.identifications.flag_test_edf) AmonDrone.uart_buffer.flag_new_uart_tx_data = 1;
+				  #endif
+
+
+	  			  // Read sensors //
+	  			  MPU6050_ReadAllDirect(&mpu6050, &hi2c2);
+
+	  			  /* Axis mapping: Sensor -> Drone frame
+				   * Drone X+ = Right
+				   * Drone Y+ = Forward
+				   * Drone Z+ = Up
+				   *
+				   * body X =  sensor Y
+				   * body Y = -sensor Z
+				   * body Z =  sensor X
+				   */
+	  			  AmonDrone.position.gyroTemp = (uint16_t)mpu6050.Temp_C;
+
+				  AmonDrone.position.accel_x =  mpu6050.ACCEL_Y;
+				  AmonDrone.position.accel_y = -mpu6050.ACCEL_Z;
+				  AmonDrone.position.accel_z =  mpu6050.ACCEL_X;
+
+				  //AmonDrone.position.gyro_x  = -(mpu6050.GYRO_Y - AmonDrone.position.gyro_bias_y); // Old - wrong?
+				  AmonDrone.position.gyro_x  =  (mpu6050.GYRO_Y - AmonDrone.position.gyro_bias_y);
+				  AmonDrone.position.gyro_y  = -(mpu6050.GYRO_Z - AmonDrone.position.gyro_bias_z);
+				  AmonDrone.position.gyro_z  =  (mpu6050.GYRO_X - AmonDrone.position.gyro_bias_x);
+
+				  AmonDrone.position.Pitch_rate = AmonDrone.position.gyro_x * DEG_TO_RAD;
+				  AmonDrone.position.Roll_rate  = AmonDrone.position.gyro_y * DEG_TO_RAD;
+				  AmonDrone.position.Yaw_rate   = AmonDrone.position.gyro_z * DEG_TO_RAD;
+
+				#ifdef USE_OPTICAL_FLOW
+				  PMW3901_AccumulateGyro(&pmw3901, AmonDrone.position.Pitch_rate, AmonDrone.position.Roll_rate, AmonDrone.position.Yaw_rate, TIM_200HZ_DT);
+				#endif
+
+	  			  // Gyro filters //
+				#ifndef GYRO_KALMAN
+	  			  // Complementary filter - OLD
+	  			  Complementary_deg(&mpu6050, &AmonDrone); // calculate data to pitch and roll (and yaw)
+				#else
+	  			  // Kalman Filter - angles and axis described in filters.h
+	  			  float roll_angle_accel  = 0;
+	  			  float pitch_angle_accel = 0;
+
+	  			  Kalman_rawToAngles(&AmonDrone, &roll_angle_accel, &pitch_angle_accel);
+				  roll_angle_accel  = unwrap_to_ref(roll_angle_accel,  kalman_roll.angle);
+				  pitch_angle_accel = unwrap_to_ref(pitch_angle_accel, kalman_pitch.angle);
+
+
+				  // Accelerometer is good absolute tilt source only if drone does not have translational acceleration
+				  // Accel x/y/z units are g
+				  const float attitude_accel_norm_g = sqrtf(AmonDrone.position.accel_x * AmonDrone.position.accel_x + AmonDrone.position.accel_y * AmonDrone.position.accel_y + AmonDrone.position.accel_z * AmonDrone.position.accel_z);
+				  const float attitude_accel_xy_g = hypotf(AmonDrone.position.accel_x, AmonDrone.position.accel_y);
+
+				  float attitude_accel_R = KALMAN_R_ACCEL_GROUND;
+
+				  if (AmonDrone.DroneStatus == STATUS_FLY)
+				  {
+					  const uint8_t accel_is_quiet = isfinite(attitude_accel_norm_g) && isfinite(attitude_accel_xy_g) && fabsf(attitude_accel_norm_g - 1.0f) < ATT_ACCEL_NORM_TOL_G && attitude_accel_xy_g < ATT_ACCEL_XY_MAX_G;
+					  attitude_accel_R = accel_is_quiet ? KALMAN_R_ACCEL_FLIGHT_QUIET : KALMAN_R_ACCEL_FLIGHT_DYNAMIC;
+				  }
+
+				  AmonDrone.position.Pitch = Kalman_UpdateWithR(&kalman_pitch, AmonDrone.position.gyro_x, pitch_angle_accel, TIM_200HZ_DT, attitude_accel_R);
+	  			  AmonDrone.position.Roll = Kalman_UpdateWithR(&kalman_roll, AmonDrone.position.gyro_y, roll_angle_accel, TIM_200HZ_DT, attitude_accel_R);
+
+
+				  // Dont allow EDF noise magnetometer to teach yaw filter an additional false bias
+				  const uint8_t magnetic_environment_quiet = AmonDrone.actuators.edf_percent <= MAG_YAW_MAX_EDF_PERCENT;
+
+				  if (!magnetic_environment_quiet)
+				  {
+					  kalman_yaw.bias = 0.0f;
+				  }
+
+				  const uint8_t mag_yaw_valid = hmc5883l.flag_new_data && magnetic_environment_quiet && (fabsf(AmonDrone.position.Pitch) <= 25.0f) && (fabsf(AmonDrone.position.Roll) <= 25.0f);
+	  			  AmonDrone.position.Yaw = Kalman_UpdateYaw(&kalman_yaw, AmonDrone.position.gyro_z, AmonDrone.position.heading_deg, mag_yaw_valid, TIM_200HZ_DT);
+	  			  //AmonDrone.position.Yaw = 0; // For first tests - remove later
+	  			  hmc5883l.flag_new_data = 0;
+
+	  			  //quaternion = eulerToQuaternion(AmonDrone.position.Roll, AmonDrone.position.Pitch, AmonDrone.position.Yaw);
+	  			  //gyroToQuaternion(&quaternion, AmonDrone.position.gyro_x, AmonDrone.position.gyro_y, AmonDrone.position.gyro_z, DT); // Check order of angles
+	  			  EulerQuaternion_Complementary(&quaternion, AmonDrone.position.gyro_x, AmonDrone.position.gyro_y, AmonDrone.position.gyro_z, AmonDrone.position.Roll, AmonDrone.position.Pitch, AmonDrone.position.Yaw, TIM_200HZ_DT, ALPHA_EQ);
+	  			  AmonDrone.position.quaternion[0] = quaternion.w;
+	  			  AmonDrone.position.quaternion[1] = quaternion.x;
+	  			  AmonDrone.position.quaternion[2] = quaternion.y;
+	  			  AmonDrone.position.quaternion[3] = quaternion.z;
+				#endif
+
+
+				  // --- Timer divider: 200Hz to 100Mz ---
 	  			  timer_divider_200to100++;
 
-	  			  // --- Timer divider: 200Hz to 100Mz ---
 				  if (timer_divider_200to100 >= 2)
 				  {
-					  // TODO: Check if solver blocks some cycles of filter
-					  timer_divider_200to100 = 0;
+					// TODO: Check if solver blocks some cycles of filter
+					timer_divider_200to100 = 0;
 
 					// IDENTIFICATION TEST - LOCAL //
 					#if defined(IDENTIFICATION) && defined(TEST_SEQUENCE)
-						if (Identification_RunTest(&AmonDrone))
+					if (Identification_RunTest(&AmonDrone))
+					{
+						if (AmonDrone.actuators.edf_enable == 0) EDFEnable();
+						if (AmonDrone.actuators.servo_enable == 0)
 						{
-							if (AmonDrone.actuators.edf_enable == 0) EDFEnable();
-							if (AmonDrone.actuators.servo_enable == 0)
-							{
-								enable_7v2_buck(ENABLE);
-								TVCServoEnable();
-							}
+							enable_7v2_buck(ENABLE);
+							TVCServoEnable();
 						}
+					}
 					#endif
 
 					  // Kalman filter for height - ToF //
@@ -649,6 +741,7 @@ int main(void)
 					  {
 						  float accel_error = accel_z_world - kalman_tof.accel_z_world_bias;
 
+						  // Limit the accelerometer input to the Kalman filter to remove large spikes in the vertical acceleration
 						  if (accel_error > AZ_PREDICT_LIMIT_M_S2)
 						  {
 							  accel_z_world = kalman_tof.accel_z_world_bias + AZ_PREDICT_LIMIT_M_S2;
@@ -663,9 +756,16 @@ int main(void)
 
 					  KalmanZ_Predict(&kalman_tof, kalman_tof.accel_z_world_filtered, TIM_100HZ_DT);
 
+					  // ToF measures along the sensor axis; use the same body-to-world quaternion as the vertical acceleration.
+					  float tof_qx = AmonDrone.position.quaternion[1];
+					  float tof_qy = AmonDrone.position.quaternion[2];
+					  float tof_r22 = 1.0f - 2.0f * (tof_qx * tof_qx + tof_qy * tof_qy); // R22 projects the sensor axis onto vertical world Z
+					  if (!isfinite(tof_r22) || tof_r22 < 0.2f) tof_r22 = 0.2f;
+
 					  if (AmonDrone.position.flag_new_ToF_data)
 					  {
-						  float z_meas = AmonDrone.position.height_TOF_mm / 1000.0f; // [m]
+						  float tof_range_m = AmonDrone.position.height_TOF_mm / 1000.0f;
+						  float z_meas = tof_range_m * tof_r22; // Vertical height [m]
 						  KalmanZ_ProcessToFMeasurement(&kalman_tof, z_meas);
 						  AmonDrone.position.flag_new_ToF_data = 0;
 					  }
@@ -675,94 +775,30 @@ int main(void)
 					  // Smooth only the vertical velocity; keep the height estimate undelayed.
 					  AmonDrone.position.velocity_z = LowPassFilter_Update(kalman_tof.vz, AmonDrone.position.velocity_z, TIM_100HZ_DT); // filtered vz [m/s]	
 
-				  } // Timer divider: 200Hz to 100Mz
-
-
-
-				  // Enable data transition over UART for identification - test za fft gyrota
-					#ifndef TEST_SEQUENCE
-						if (AmonDrone.identifications.flag_test_moment) AmonDrone.uart_buffer.flag_new_uart_tx_data = 1;
-						if (AmonDrone.identifications.flag_test_edf) AmonDrone.uart_buffer.flag_new_uart_tx_data = 1;
+					#ifdef USE_OPTICAL_FLOW
+					  // PMW3901 optical flow sensor - max. ~121 fps //
+					  pmw3901.data.altitude_m = AmonDrone.position.height_TOF_m_filtered / tof_r22; // Distance along the optical axis [m]
+					  pmw3901.data.q_bw[0] = AmonDrone.position.quaternion[0];
+					  pmw3901.data.q_bw[1] = AmonDrone.position.quaternion[1];
+					  pmw3901.data.q_bw[2] = AmonDrone.position.quaternion[2];
+					  pmw3901.data.q_bw[3] = AmonDrone.position.quaternion[3];
+					  pmw3901.data.velocity_z_world_mps = AmonDrone.position.velocity_z;
+					  PMW3901_Update(&pmw3901);
+					  // Keep the horizontal estimate valid only after a complete accepted PMW update
+					  AmonDrone.position.optical_flow_valid = pmw3901.data.flow_valid;
+					  AmonDrone.position.position_x = pmw3901.measurements.position_x_m;
+					  AmonDrone.position.position_y = pmw3901.measurements.position_y_m;
+					  AmonDrone.position.velocity_x = pmw3901.measurements.velocity_x_mps; // m/s
+					  AmonDrone.position.velocity_y = pmw3901.measurements.velocity_y_mps; // m/s
+					#else
+					  AmonDrone.position.optical_flow_valid = 0;
+					  AmonDrone.position.position_x = 0;
+					  AmonDrone.position.position_y = 0;
+					  AmonDrone.position.velocity_x = 0;
+					  AmonDrone.position.velocity_y = 0;
 					#endif
 
-
-	  			  // Read sensors //
-	  			  MPU6050_ReadAllDirect(&mpu6050, &hi2c2);
-
-	  			  /* Axis mapping: Sensor -> Drone frame
-				   * Drone X+ = Right
-				   * Drone Y+ = Forward
-				   * Drone Z+ = Up
-				   *
-				   * body X =  sensor Y
-				   * body Y = -sensor Z
-				   * body Z =  sensor X
-				   */
-	  			  AmonDrone.position.gyroTemp = (uint16_t)mpu6050.Temp_C;
-
-				  AmonDrone.position.accel_x =  mpu6050.ACCEL_Y;
-				  AmonDrone.position.accel_y = -mpu6050.ACCEL_Z;
-				  AmonDrone.position.accel_z =  mpu6050.ACCEL_X;
-
-				  AmonDrone.position.gyro_x  = -(mpu6050.GYRO_Y - AmonDrone.position.gyro_bias_y);
-				  AmonDrone.position.gyro_y  = -(mpu6050.GYRO_Z - AmonDrone.position.gyro_bias_z);
-				  AmonDrone.position.gyro_z  =  (mpu6050.GYRO_X - AmonDrone.position.gyro_bias_x);
-
-				  AmonDrone.position.Pitch_rate = AmonDrone.position.gyro_x * DEG_TO_RAD;
-				  AmonDrone.position.Roll_rate  = AmonDrone.position.gyro_y * DEG_TO_RAD;
-				  AmonDrone.position.Yaw_rate   = AmonDrone.position.gyro_z * DEG_TO_RAD;
-
-	  			  // Gyro filters //
-				#ifndef GYRO_KALMAN
-	  			  // Complementary filter
-	  			  Complementary_deg(&mpu6050, &AmonDrone); // calculate data to pitch and roll (and yaw)
-				#else
-	  			  // Kalman Filter - angles and axis described in filters.h
-	  			  float roll_angle_accel  = 0;
-	  			  float pitch_angle_accel = 0;
-
-	  			  Kalman_rawToAngles(&AmonDrone, &roll_angle_accel, &pitch_angle_accel);
-				  roll_angle_accel  = unwrap_to_ref(roll_angle_accel,  kalman_roll.angle);
-				  pitch_angle_accel = unwrap_to_ref(pitch_angle_accel, kalman_pitch.angle);
-
-				  AmonDrone.position.Pitch = Kalman_Update(&kalman_pitch, AmonDrone.position.gyro_x, pitch_angle_accel, DT);
-	  			  AmonDrone.position.Roll = Kalman_Update(&kalman_roll, AmonDrone.position.gyro_y, roll_angle_accel, DT);
-
-	  			  // Let the gyro propagate yaw there and only use the compass while the vehicle is reasonably level
-	  			  uint8_t mag_yaw_valid = hmc5883l.flag_new_data && (fabsf(AmonDrone.position.Pitch) <= 25.0f) && (fabsf(AmonDrone.position.Roll)  <= 25.0f);
-	  			  AmonDrone.position.Yaw = Kalman_UpdateYaw(&kalman_yaw, AmonDrone.position.gyro_z, AmonDrone.position.heading_deg, mag_yaw_valid, DT);
-	  			  //AmonDrone.position.Yaw = 0; // For first tests - remove later
-	  			  hmc5883l.flag_new_data = 0;
-
-	  			  //quaternion = eulerToQuaternion(AmonDrone.position.Roll, AmonDrone.position.Pitch, AmonDrone.position.Yaw);
-	  			  //gyroToQuaternion(&quaternion, AmonDrone.position.gyro_x, AmonDrone.position.gyro_y, AmonDrone.position.gyro_z, DT); // Check order of angles
-	  			  EulerQuaternion_Complementary(&quaternion, AmonDrone.position.gyro_x, AmonDrone.position.gyro_y, AmonDrone.position.gyro_z, AmonDrone.position.Roll, AmonDrone.position.Pitch, AmonDrone.position.Yaw, TIM_200HZ_DT, ALPHA_EQ);
-	  			  AmonDrone.position.quaternion[0] = quaternion.w;
-	  			  AmonDrone.position.quaternion[1] = quaternion.x;
-	  			  AmonDrone.position.quaternion[2] = quaternion.y;
-	  			  AmonDrone.position.quaternion[3] = quaternion.z;
-				#endif
-
-				#ifdef USE_OPTICAL_FLOW
-	  			  // PMW3901 optical flow sensor //
-	  			  pmw3901.data.altitude_m = AmonDrone.position.height_TOF_m_filtered;
-	  			  pmw3901.data.yaw_rad = AmonDrone.position.Yaw * DEG_TO_RAD;
-	  			  pmw3901.data.gyro_x_rad_s = AmonDrone.position.Pitch_rate;
-	  			  pmw3901.data.gyro_y_rad_s = AmonDrone.position.Roll_rate;
-	  			  pmw3901.data.gyro_z_rad_s = AmonDrone.position.Yaw_rate;
-	  			  PMW3901_Update(&pmw3901);
-	  			  AmonDrone.position.optical_flow_valid = pmw3901.data.surface_valid;
-	  			  AmonDrone.position.position_x = pmw3901.measurements.position_x_m;
-				  AmonDrone.position.position_y = pmw3901.measurements.position_y_m;
-				  AmonDrone.position.velocity_x = pmw3901.measurements.velocity_x_mps;
-				  AmonDrone.position.velocity_y = pmw3901.measurements.velocity_y_mps;
-				#else
-				  AmonDrone.position.optical_flow_valid = 0;
-				  AmonDrone.position.position_x = 0;
-				  AmonDrone.position.position_y = 0;
-				  AmonDrone.position.velocity_x = 0;
-				  AmonDrone.position.velocity_y = 0;
-				#endif
+				  } // Timer divider: 200Hz to 100Mz
 
 	  		  } // TIMER 200Hz
 
@@ -880,7 +916,7 @@ int main(void)
 			   #if defined(TEST_SEQUENCE) && defined(IDENTIFICATION)
 				if (AmonDrone.uart_buffer.flag_logging_active && AmonDrone.uart_buffer.flag_log_start)
 				{
-					log_add_sample(&AmonDrone.position, &AmonDrone.data, &AmonDrone.regulators, &AmonDrone.actuators);
+					log_add_sample(&AmonDrone.position, &AmonDrone.data, &AmonDrone.regulators, &AmonDrone.actuators, &pmw3901);
 				}
 			   #endif
 
@@ -995,7 +1031,7 @@ int main(void)
 				// --- Logging to external flash - flight log ---
 				if (AmonDrone.uart_buffer.flag_logging_active && AmonDrone.uart_buffer.flag_log_start)
 				{
-					log_add_sample(&AmonDrone.position, &AmonDrone.data, &AmonDrone.regulators, &AmonDrone.actuators);
+					log_add_sample(&AmonDrone.position, &AmonDrone.data, &AmonDrone.regulators, &AmonDrone.actuators, &pmw3901);
 				}
 
 	  		  } // TIMER 50Hz - REGULATOR
@@ -1466,7 +1502,7 @@ int main(void)
 	  	   ************** SEQUENCE IDLE, ARM, FLY... **************
 	  	   ********************************************************/
 
-	  	  if (StartupInit != STATUS_STARTUP && AmonDrone.DroneStatus != STATUS_ERROR)
+	  	  if (StartupInit != STATUS_STARTUP)  // && AmonDrone.DroneStatus != STATUS_ERROR
 	  	  {
 
 	  		  /*** MAIN STATE MACHINE ***/
@@ -1488,10 +1524,6 @@ int main(void)
 					  if (AmonDrone.regulators.NMPC_enable == 1)
 					  {
 						AmonDrone.regulators.NMPC_enable = 0;
-						memset(nmpc.nmpc_solve_time_arr, 0, sizeof(nmpc.nmpc_solve_time_arr));
-						nmpc.nmpc_solve_time_cnt = 0;
-						nmpc.nmpc_solve_time_samples = 0;
-						nmpc.nmpc_solve_time_sum = 0;
 						nmpc.nmpc_solve_time = 0;
 						NMPC_DeInit(&nmpc);
 						// HAL_TIM_Base_Stop_IT(&htim1);
@@ -1536,13 +1568,23 @@ int main(void)
 	  					  if (err_cnt == 0 && armCheck == 0)
 						  {
 	  						  armCheck = 1;
+						#ifdef USE_OPTICAL_FLOW
+							  // Start every flight from the local optical-flow origin 0,0
+							  PMW3901_ResetMotionEstimate(&pmw3901);
+							  AmonDrone.position.optical_flow_valid = 0;
+							  AmonDrone.position.position_x = 0.0f;
+							  AmonDrone.position.position_y = 0.0f;
+							  AmonDrone.position.velocity_x = 0.0f;
+							  AmonDrone.position.velocity_y = 0.0f;
+						#endif
+	  						  reset_horizontal_outer_loop();
 	  						  AmonDrone.flight_path.command_index = 0;
 	  						  AmonDrone.flight_path.flight_start_time = 0;
 	  						  AmonDrone.flight_path.command_time_s = 0;
 	  						  AmonDrone.flight_path.command_timeout_s = 0;
 	  						  AmonDrone.flight_path.altitude_ref_m = AmonDrone.position.height_TOF_m_filtered;
-	  			  AmonDrone.flight_path.vz_ref_m_s = 0.0;
-	  			  AmonDrone.flight_path.vz_ref_target_m_s = 0.0;
+	  			  			  AmonDrone.flight_path.vz_ref_m_s = 0.0;
+	  			  			  AmonDrone.flight_path.vz_ref_target_m_s = 0.0;
 	  						  AmonDrone.flight_path.edf_min_percent = EDF_MIN_FLIGHT_PERCENT;
 	  						  AmonDrone.flight_path.edf_max_percent = EDF_MAX_PERCENT;
 	  						  AmonDrone.flight_path.u_hover_trim_percent = U_HOVER_TRIM_INITIAL_PERCENT;
@@ -1630,7 +1672,27 @@ int main(void)
 
 	  				  if (!AmonDrone.uart_buffer.flag_log_start) AmonDrone.uart_buffer.flag_log_start = 1;
 
-	  				  if (AmonDrone.data.flag_e_kill) AmonDrone.DroneStatus = STATUS_ERROR;
+	  				  if (AmonDrone.data.flag_e_kill)
+	  				  {
+	  					  AmonDrone.DroneStatus = STATUS_ERROR;
+	  					  break;
+	  				  }
+
+	  				  // Tilt protection - trigger error if drone tilts past limit mid flight
+	  				  if (AmonDrone.position.Pitch > TILT_LIMIT_ERR || AmonDrone.position.Pitch < -TILT_LIMIT_ERR || AmonDrone.position.Roll > TILT_LIMIT_ERR || AmonDrone.position.Roll < -TILT_LIMIT_ERR)
+	  				  {
+	  					  AmonDrone.error_code.err_tiltCnt++;
+	  					  if (AmonDrone.error_code.err_tiltCnt > 100)
+	  					  {
+	  						  AmonDrone.error_code.err_tiltFlag = 1;
+	  						  AmonDrone.DroneStatus = STATUS_ERROR;
+	  						  break;
+	  					  }
+	  				  }
+	  				  else
+	  				  {
+	  					if (AmonDrone.error_code.err_tiltCnt > 0) AmonDrone.error_code.err_tiltCnt = 0;
+	  				  }
 
 	  				  // Enable EDF if not already
 	  				  if (AmonDrone.actuators.edf_enable == 0) EDFEnable();
@@ -1653,10 +1715,6 @@ int main(void)
 						  {
 							  AmonDrone.regulators.NMPC_enable = 1;
 							  AmonDrone.regulators.controller_used = CONTROL_NMPC;
-							  memset(nmpc.nmpc_solve_time_arr, 0, sizeof(nmpc.nmpc_solve_time_arr));
-							  nmpc.nmpc_solve_time_cnt = 0;
-							  nmpc.nmpc_solve_time_samples = 0;
-							  nmpc.nmpc_solve_time_sum = 0;
 							  nmpc.nmpc_solve_time = 0;
 							  //   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
 							  //   HAL_TIM_Base_Start_IT(&htim1);
@@ -1733,13 +1791,11 @@ int main(void)
 						  AmonDrone.actuators.edf_off_delay = 0;
 						  AmonDrone.uart_buffer.log_save_delay = 0;
 						  armCheck = 0;
+						  reset_horizontal_outer_loop();
 
-						  memset(nmpc.nmpc_solve_time_arr, 0, sizeof(nmpc.nmpc_solve_time_arr));
-						  nmpc.nmpc_solve_time_cnt = 0;
-						  nmpc.nmpc_solve_time_samples = 0;
-						  nmpc.nmpc_solve_time_sum = 0;
 						  nmpc.nmpc_solve_time = 0;
 						  AmonDrone.regulators.nmpc_solver_time = 0;
+						  AmonDrone.regulators.nmpc_control_cycle_time = 0;
 						  if (nmpc.nmpc_limiter_enable == 1) nmpc.nmpc_limiter_enable = 0;
 
 						  //AmonDrone.actuators.servo_enable = 0;
@@ -1782,65 +1838,68 @@ int main(void)
 				  // STATE: Error
 				  case STATUS_ERROR:
 
-					  if (AmonDrone.actuators.servo_enable == 1)
+					  if (!AmonDrone.error_code.err_stateTrigger)
 					  {
-						  TVCServoDisable();
-						  enable_7v2_buck(DISABLE);
-					  }
+						  AmonDrone.error_code.err_stateTrigger = 1; // Protection for single enter
 
-					  if (AmonDrone.actuators.edf_enable == 1) EDFDisable(); // Trigger beeping of EDF
+						  if (AmonDrone.actuators.servo_enable == 1)
+						  {
+							  TVCServoDisable();
+							  enable_7v2_buck(DISABLE);
+						  }
 
-					  if (AmonDrone.regulators.NMPC_enable == 1)
-					  {
-						AmonDrone.regulators.NMPC_enable = 0;
-						NMPC_DeInit(&nmpc);
-						// HAL_TIM_Base_Stop_IT(&htim1);
-						AmonDrone.regulators.controller_used = CONTROL_NONE;
-					  }
+						  if (AmonDrone.actuators.edf_enable == 1) EDFDisable(); // Trigger beeping of EDF
 
-					  if (armCheck)
-					  {
-						  AmonDrone.flight_status = STATUS_FLIGHT_GROUND;
-						  AmonDrone.data.flag_land_now = 0;
-						  AmonDrone.data.flag_e_kill = 0;
-						  AmonDrone.flight_path.command_index = 0;
-						  AmonDrone.flight_path.flight_start_time = 0;
-						  AmonDrone.flight_path.command_time_s = 0;
-						  AmonDrone.actuators.rampUpDone = 0;
-						  AmonDrone.actuators.warmUpDone = 0;
-						  AmonDrone.actuators.warmUpTime_s = 0;
-						  AmonDrone.actuators.rampUpEnable = 0;
-						  AmonDrone.regulators.nmpc_set_new_ref = 1;
-						  AmonDrone.flight_path.command_timeout_s = 0;
-						  AmonDrone.regulators.nmpc_solver_fail_cnt = 0;
-						  AmonDrone.uart_buffer.flag_log_now = 0;
-						  AmonDrone.uart_buffer.flag_log_start = 0;
-						  AmonDrone.actuators.edf_off_delay = 0;
-						  AmonDrone.uart_buffer.log_save_delay = 0;
-						  armCheck = 0;
+						  if (AmonDrone.regulators.NMPC_enable == 1)
+						  {
+							AmonDrone.regulators.NMPC_enable = 0;
+							NMPC_DeInit(&nmpc);
+							// HAL_TIM_Base_Stop_IT(&htim1);
+							AmonDrone.regulators.controller_used = CONTROL_NONE;
+						  }
 
-						  memset(nmpc.nmpc_solve_time_arr, 0, sizeof(nmpc.nmpc_solve_time_arr));
-						  nmpc.nmpc_solve_time_cnt = 0;
-						  nmpc.nmpc_solve_time_samples = 0;
-						  nmpc.nmpc_solve_time_sum = 0;
-						  nmpc.nmpc_solve_time = 0;
-						  AmonDrone.regulators.nmpc_solver_time = 0;
-						  if (nmpc.nmpc_limiter_enable == 1) nmpc.nmpc_limiter_enable = 0;
+						  if (armCheck)
+						  {
+							  AmonDrone.flight_status = STATUS_FLIGHT_GROUND;
+							  AmonDrone.data.flag_land_now = 0;
+							  AmonDrone.data.flag_e_kill = 0;
+							  AmonDrone.flight_path.command_index = 0;
+							  AmonDrone.flight_path.flight_start_time = 0;
+							  AmonDrone.flight_path.command_time_s = 0;
+							  AmonDrone.actuators.rampUpDone = 0;
+							  AmonDrone.actuators.warmUpDone = 0;
+							  AmonDrone.actuators.warmUpTime_s = 0;
+							  AmonDrone.actuators.rampUpEnable = 0;
+							  AmonDrone.regulators.nmpc_set_new_ref = 1;
+							  AmonDrone.flight_path.command_timeout_s = 0;
+							  AmonDrone.regulators.nmpc_solver_fail_cnt = 0;
+							  AmonDrone.uart_buffer.flag_log_now = 0;
+							  AmonDrone.uart_buffer.flag_log_start = 0;
+							  AmonDrone.actuators.edf_off_delay = 0;
+							  AmonDrone.uart_buffer.log_save_delay = 0;
+							  armCheck = 0;
+							  reset_horizontal_outer_loop();
 
-						  //AmonDrone.actuators.servo_enable = 0;
-						  //AmonDrone.actuators.edf_enable = 0;
-						  AmonDrone.actuators.edf_percent = 0;
-						  AmonDrone.actuators.servo_xp = 0;
-						  AmonDrone.actuators.servo_xn = 0;
-						  AmonDrone.actuators.servo_yp = 0;
-						  AmonDrone.actuators.servo_yn = 0;
-						  PowerToPWMValue(AmonDrone.actuators.edf_percent);
-						  DegresToCCR(AmonDrone.actuators.servo_xp, SERVO_XP);
-						  DegresToCCR(AmonDrone.actuators.servo_xn, SERVO_XN);
-						  DegresToCCR(AmonDrone.actuators.servo_yp, SERVO_YP);
-						  DegresToCCR(AmonDrone.actuators.servo_yn, SERVO_YN);
-						  HAL_Delay(100);
-						  enable_7v2_buck(DISABLE);
+							  nmpc.nmpc_solve_time = 0;
+							  AmonDrone.regulators.nmpc_solver_time = 0;
+							  AmonDrone.regulators.nmpc_control_cycle_time = 0;
+							  if (nmpc.nmpc_limiter_enable == 1) nmpc.nmpc_limiter_enable = 0;
+
+							  //AmonDrone.actuators.servo_enable = 0;
+							  //AmonDrone.actuators.edf_enable = 0;
+							  AmonDrone.actuators.edf_percent = 0;
+							  AmonDrone.actuators.servo_xp = 0;
+							  AmonDrone.actuators.servo_xn = 0;
+							  AmonDrone.actuators.servo_yp = 0;
+							  AmonDrone.actuators.servo_yn = 0;
+							  PowerToPWMValue(AmonDrone.actuators.edf_percent);
+							  DegresToCCR(AmonDrone.actuators.servo_xp, SERVO_XP);
+							  DegresToCCR(AmonDrone.actuators.servo_xn, SERVO_XN);
+							  DegresToCCR(AmonDrone.actuators.servo_yp, SERVO_YP);
+							  DegresToCCR(AmonDrone.actuators.servo_yn, SERVO_YN);
+							  HAL_Delay(100);
+							  enable_7v2_buck(DISABLE);
+						  }
 					  }
 
 				#ifdef LOG_ENABLE

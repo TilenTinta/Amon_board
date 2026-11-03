@@ -4,6 +4,10 @@
  * Version            : V1.0.0
  * Date               : 2026/05/24
  * Description        : Driver for PMW3901 optical flow sensor
+ * Sources:
+ *            - Datasheet: https://www.pixart.com/_getfs.php?tb=product&id=44&fs=ck2_fs_en
+ *            - https://github.com/bitcraze/Bitcraze_PMW3901
+ *            - https://github.com/bitcraze/crazyflie-firmware/blob/6308ff47ff4d4691f9b7f6f991564244c76d7910/src/modules/src/estimator_kalman.c#L1034-L1098
 *****************************************************************/
 
 #ifndef INC_PMW3901_H_
@@ -17,6 +21,7 @@ extern "C" {
 #include <stdint.h>
 #include <string.h>
 #include "stm32h7xx_hal.h"
+#include "pmw_gyro_interval.h"
 
 /*###########################################################################################################################################################*/
 /* Defines */
@@ -64,13 +69,22 @@ extern "C" {
 #define PMW3901_PRODUCT_ID             	0x49U
 
 // Algorithm variables
-#define PMW3901_SQUAL_MIN_VALID     	25U		// Reject low quality only when shutter is also saturated
-#define PMW3901_DT						0.005f	// Time of sensor reading period
+#define PMW3901_DT						0.010f	// Time of sensor reading period (100 Hz)
 #define PMW3901_MAX_VALID_DT_S			0.050f	// Maximum interval used for one valid motion sample
 #define PMW3901_VELOCITY_TIMEOUT_MS	    50U		// Set velocity to zero after this time without valid motion
 #define PMW3901_VELOCITY_LPF_TAU_S	    0.030f	// Optical flow velocity low-pass filter time constant
+#define PMW3901_MAX_DELTA_COUNT         240		// Last-resort SPI garbage guard [count]
+#define PMW3901_MAX_FLOW_RATE_RAD_S     6.0f	// Maximum physically accepted optical-flow rate [rad/s]
 
-#define PMW3901_FLOW_SCALE_RAD_COUNT	0.00238f // Optical flow angular scale [rad/count]: new_scale = current_scale * actual_distance / measured_distance
+#define PMW3901_FLOW_RAD_PER_COUNT_NOMINAL  (1.0f / 385.0f)
+#define PMW3901_FLOW_SCALE_CORRECTION       1.000f
+#define PMW3901_FLOW_RAD_PER_COUNT 			(PMW3901_FLOW_RAD_PER_COUNT_NOMINAL * PMW3901_FLOW_SCALE_CORRECTION)
+#define PMW3901_GYRO_DT_RATIO_MIN        0.70f
+#define PMW3901_GYRO_DT_RATIO_MAX        1.30f
+
+// Separate factors allow rotation compensation calibration without changing axes
+#define PMW3901_ROT_COMP_BODY_X_GAIN     1.0f
+#define PMW3901_ROT_COMP_BODY_Y_GAIN     1.0f
 
 #define PIXART_INIT
 
@@ -118,12 +132,10 @@ typedef struct {
 	// Height
 	float 	altitude_m;
 
-	// Drone heading for body-to-world optical flow rotation
-	float 	yaw_rad;
-
     // Processed / validated data
     uint8_t motion_valid;
     uint8_t surface_valid;
+    uint8_t flow_valid;
 
     // Accumulated optical flow
     int32_t position_x;
@@ -133,10 +145,17 @@ typedef struct {
     int32_t filtered_position_x;
     int32_t filtered_position_y;
 
-    // Gyro data for canceling rotation
-    float 	gyro_x_rad_s;
-    float 	gyro_y_rad_s;
-    float 	gyro_z_rad_s;
+    // Integrated body angles between two PMW measurements
+    float 	delta_angle_body_x_rad;  // Pitch_rate integral
+    float 	delta_angle_body_y_rad;  // Roll_rate integral
+    float 	delta_angle_body_z_rad;  // Yaw_rate integral
+    float 	gyro_integration_dt_s;
+
+    // Quaternion body -> world
+    float 	q_bw[4];
+
+    // World vertical velocity
+    float 	velocity_z_world_mps;
 
 } s_motion_data;
 
@@ -155,6 +174,7 @@ typedef struct {
 
 	float 	flow_x_corrected;
 	float 	flow_y_corrected;
+	float 	motion_dt;
 
 } s_measurements;
 
@@ -178,8 +198,18 @@ typedef struct {
     // Statistics
     uint32_t 	motion_read_counter;
     uint32_t 	motion_rejected_counter;
+    uint32_t    no_motion_counter;
+    uint32_t    bad_surface_counter;
+    uint32_t    outlier_counter;
+    uint32_t    invalid_dt_counter;
+    uint32_t    spi_error_counter;
     uint32_t    last_motion_read_ms;
+    uint32_t    last_motion_read_cycles;
     uint32_t    last_valid_motion_ms;
+    uint8_t     spi_transaction_error;
+
+    // Time-aligned gyro integration over each PMW burst interval
+    pmw_gyro_interval_t gyro_interval;
 
     // Measurements
     s_measurements measurements;
@@ -207,9 +237,11 @@ uint8_t PMW3901_init(s_PMW3901 *dev);
 
 uint8_t PMW3901_MotionValid(s_PMW3901 *dev);
 void PMW3901_ClearMotion(s_PMW3901 *dev);
+void PMW3901_ResetMotionEstimate(s_PMW3901 *dev);
 uint8_t PMW3901_GetSQUAL(s_PMW3901 *dev);
 uint16_t PMW3901_GetShutter(s_PMW3901 *dev);
 void PMW3901_AccumulatePosition(s_PMW3901 *dev);
+void PMW3901_AccumulateGyro(s_PMW3901 *dev, float omega_body_x_rad_s, float omega_body_y_rad_s, float omega_body_z_rad_s, float dt_s);
 
 void PMW3901_Update(s_PMW3901 *dev);
 

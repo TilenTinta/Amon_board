@@ -673,32 +673,22 @@ static void NMPC_SetHorizonInputLimits(s_NMPC *h)
         cumulative_time_s += stage_dt_s;
 
         const double edf_reachable = NMPC_EDF_SLEW_PERCENT_PER_S * cumulative_time_s;
-#if NMPC_MODEL_SELECTION == NMPC_MODEL_INSTANT
         const double servo_reachable = NMPC_SERVO_SLEW_DEG_PER_S * cumulative_time_s;
-#endif
 
         double lbu[NMPC_NU] = {
             clamp_actuator(u_previous[0] - edf_reachable, h->u0_operating_min, h->u0_operating_max),
-#if NMPC_MODEL_SELECTION == NMPC_MODEL_INSTANT
             clamp_actuator(u_previous[1] - servo_reachable, NMPC_UX_MIN, NMPC_UX_MAX),
             clamp_actuator(u_previous[2] - servo_reachable, NMPC_UX_MIN, NMPC_UX_MAX),
             clamp_actuator(u_previous[3] - servo_reachable, NMPC_UX_MIN, NMPC_UX_MAX),
             clamp_actuator(u_previous[4] - servo_reachable, NMPC_UX_MIN, NMPC_UX_MAX)
-#else
-            NMPC_UX_MIN, NMPC_UX_MIN, NMPC_UX_MIN, NMPC_UX_MIN
-#endif
         };
 
         double ubu[NMPC_NU] = {
             clamp_actuator(u_previous[0] + edf_reachable, h->u0_operating_min, h->u0_operating_max),
-#if NMPC_MODEL_SELECTION == NMPC_MODEL_INSTANT
             clamp_actuator(u_previous[1] + servo_reachable, NMPC_UX_MIN, NMPC_UX_MAX),
             clamp_actuator(u_previous[2] + servo_reachable, NMPC_UX_MIN, NMPC_UX_MAX),
             clamp_actuator(u_previous[3] + servo_reachable, NMPC_UX_MIN, NMPC_UX_MAX),
             clamp_actuator(u_previous[4] + servo_reachable, NMPC_UX_MIN, NMPC_UX_MAX)
-#else
-            NMPC_UX_MAX, NMPC_UX_MAX, NMPC_UX_MAX, NMPC_UX_MAX
-#endif
         };
 
         if (stage == 0)
@@ -737,8 +727,7 @@ int NMPC_Solve(s_NMPC *h)
     if (!h->initialized) return NMPC_NOT_INIT;
 
 #if NMPC_MODEL_SELECTION == NMPC_MODEL_FIRST_ORDER
-    // First-order model keeps EDF command slew limits. Servo dynamics are
-    // represented by model states, therefore only absolute servo bounds apply.
+    // First-order model keeps the reachable EDF and servo command envelopes.
     NMPC_SetHorizonInputLimits(h);
 #else
     // Instant model enables the reachable actuator envelope after spool-up.

@@ -10,6 +10,8 @@
 #include "autopilot.h"
 #include "PWM.h"
 
+s_xy_outer_loop_diagnostics xy_outer_loop_diagnostics = {0};
+
 /*###########################################################################################################################################################*/
 /* Info */
 
@@ -83,11 +85,9 @@
 /* Private functions */
 static void ref_clear(double x_ref[NMPC_NX_SIZE]);
 static void ref_upright(double x_ref[NMPC_NX_SIZE]);
-static void apply_vertical_outer_loop(s_path *path_data, double z_current_m,
-		double vz_min_m_s, double vz_slew_m_s2,
-		double x_ref[NMPC_NX_SIZE]);
-static void ref_attitude(double pitch_deg, double roll_deg, double yaw_rad,
-		double x_ref[NMPC_NX_SIZE]);
+static void apply_vertical_outer_loop(s_path *path_data, double z_current_m, double vz_min_m_s, double vz_slew_m_s2, double x_ref[NMPC_NX_SIZE]);
+static void ref_attitude(double pitch_deg, double roll_deg, double yaw_rad, double x_ref[NMPC_NX_SIZE]);
+static void limit_xy_norm(double *x, double *y, double maximum);
 
 static void ref_take_off(s_data_takeoff *data, double x_ref[NMPC_NX_SIZE]);
 static void ref_land(s_data_land *data, double x_ref[NMPC_NX_SIZE]);
@@ -327,6 +327,51 @@ uint8_t execute_flight_command(s_path *path_data, double x_ref[NMPC_NX_SIZE], do
 
 
 /*********************************************************************
+ * @fn    reset_horizontal_outer_loop
+ *
+ * @brief  Reset the captured horizontal position and controller states.
+ *
+ * @return none
+ */
+static uint8_t horizontal_outer_loop_reset = 1;
+static uint8_t land_now_position_captured = 0;
+static double land_now_x_ref_m = 0.0;
+static double land_now_y_ref_m = 0.0;
+
+void reset_horizontal_outer_loop(void)
+{
+	horizontal_outer_loop_reset = 1;
+	land_now_position_captured = 0;
+	land_now_x_ref_m = 0.0;
+	land_now_y_ref_m = 0.0;
+	xy_outer_loop_diagnostics = (s_xy_outer_loop_diagnostics){0};
+}
+
+
+
+/*********************************************************************
+ * @fn    limit_xy_norm
+ *
+ * @brief  Limit the length of an XY vector without changing its direction.
+ *
+ * @return none
+ */
+static void limit_xy_norm(double *x, double *y, double maximum)
+{
+	if (x == NULL || y == NULL || maximum < 0.0) return;
+	double norm = hypot(*x, *y);
+
+	if (norm > maximum && norm > 0.0)
+	{
+		double scale = maximum / norm;
+		*x *= scale;
+		*y *= scale;
+	}
+}
+
+
+
+/*********************************************************************
  * @fn    apply_horizontal_outer_loop
  *
  * @param  x/y current: current world position and velocity
@@ -335,6 +380,9 @@ uint8_t execute_flight_command(s_path *path_data, double x_ref[NMPC_NX_SIZE], do
  *
  * @brief  Convert world position error into slew-limited velocity and
  *         attitude references for the NMPC.
+ * 		   Source: https://docs.px4.io/main/en/flight_stack/controller_diagrams
+ * 				   https://github.com/PX4/PX4-Autopilot/blob/main/docs/en/flight_stack/controller_diagrams.md
+ * 				   https://github.com/PX4/PX4-Autopilot/blob/main/src/modules/mc_pos_control/PositionControl/PositionControl.cpp
  *
  * @return none
  */
@@ -345,11 +393,40 @@ void apply_horizontal_outer_loop(e_flight_command command, const double x_curren
 	static double y_position_ref_m = 0.0;
 	static double vx_ref_m_s = 0.0;
 	static double vy_ref_m_s = 0.0;
+	static double vx_filtered_m_s = 0.0;
+	static double vy_filtered_m_s = 0.0;
+	static double acceleration_trim_x_m_s2 = 0.0;
+	static double acceleration_trim_y_m_s2 = 0.0;
+	static double ax_command_m_s2 = 0.0;
+	static double ay_command_m_s2 = 0.0;
 	static double roll_ref_deg = 0.0;
 	static double pitch_ref_deg = 0.0;
+	static double yaw_ref_rad = 0.0;
+	static double yaw_rate_ref_rad_s = 0.0;
 	static uint8_t outer_loop_active = 0;
+	static uint8_t yaw_outer_loop_active = 0;
 
 	if (x_current == NULL || x_ref == NULL) return;
+	if (horizontal_outer_loop_reset)
+	{
+		x_position_ref_m = 0.0;
+		y_position_ref_m = 0.0;
+		vx_ref_m_s = 0.0;
+		vy_ref_m_s = 0.0;
+		vx_filtered_m_s = 0.0;
+		vy_filtered_m_s = 0.0;
+		acceleration_trim_x_m_s2 = 0.0;
+		acceleration_trim_y_m_s2 = 0.0;
+		ax_command_m_s2 = 0.0;
+		ay_command_m_s2 = 0.0;
+		roll_ref_deg = 0.0;
+		pitch_ref_deg = 0.0;
+		yaw_ref_rad = 0.0;
+		yaw_rate_ref_rad_s = 0.0;
+		outer_loop_active = 0;
+		yaw_outer_loop_active = 0;
+		horizontal_outer_loop_reset = 0;
+	}
 
 	const double x_current_m = x_current[0];
 	const double y_current_m = x_current[1];
@@ -357,35 +434,90 @@ void apply_horizontal_outer_loop(e_flight_command command, const double x_curren
 	const double vx_current_m_s = x_current[3];
 	const double vy_current_m_s = x_current[4];
 
-	const double roll_hover_trim_deg = atan2(XY_THRUST_OFFSET_X_M, XY_ROLL_FIN_LEVER_M) * 180.0 / M_PI;
-	const double pitch_hover_trim_deg = -atan2(XY_THRUST_OFFSET_Y_M, XY_PITCH_FIN_LEVER_M) * 180.0 / M_PI;
-	const uint8_t measurement_valid = optical_flow_valid && isfinite(x_current_m) && isfinite(y_current_m) && isfinite(vx_current_m_s) && isfinite(vy_current_m_s) && isfinite(z_current_m) && (z_current_m >= XY_OUTER_MIN_ALT_M);
+	const double dt = AUTOPILOT_UPDATE_DT_S;
+	const uint8_t yaw_measurement_valid = isfinite(yaw_current_rad);
+	const uint8_t xy_measurement_valid = optical_flow_valid && isfinite(x_current_m) && isfinite(y_current_m) && isfinite(vx_current_m_s) && isfinite(vy_current_m_s) && isfinite(z_current_m) && isfinite(yaw_current_rad) && isfinite(yaw_ref_rad) && (z_current_m >= XY_OUTER_MIN_ALT_M);
 
-	if (measurement_valid && !outer_loop_active)
+	if (yaw_measurement_valid && !yaw_outer_loop_active)
 	{
-		// Capture the current position when position hold becomes available.
-		x_position_ref_m = x_current_m;
-		y_position_ref_m = y_current_m;
+		yaw_ref_rad = yaw_current_rad;
+		yaw_rate_ref_rad_s = 0.0;
+		yaw_outer_loop_active = 1;
+	}
+
+	if (yaw_outer_loop_active && yaw_measurement_valid)
+	{
+		const uint8_t yaw_rotation_command = (command == COMM_ROTATE_CW || command == COMM_ROTATE_CCW);
+
+		// Outer loop yaw control
+		if (yaw_rotation_command)
+		{
+			// During intentional rotation execute_flight_command() already sets x_ref[12]
+			// The quaternion reference follows the current yaw and does not oppose the rotation.
+			yaw_ref_rad = yaw_current_rad;
+			yaw_rate_ref_rad_s = x_ref[12];
+		}
+		else
+		{
+			// Shortest angular error in the range [-pi, +pi].
+			const double yaw_error_rad = atan2(sin(yaw_ref_rad - yaw_current_rad), cos(yaw_ref_rad - yaw_current_rad));
+			double yaw_rate_target_rad_s = YAW_OUTER_KP * yaw_error_rad;
+			yaw_rate_target_rad_s = fmax(-YAW_RATE_REF_MAX_RAD_S, fmin(YAW_RATE_REF_MAX_RAD_S, yaw_rate_target_rad_s));
+			const double yaw_rate_step_max = YAW_RATE_REF_SLEW_RAD_S2 * dt;
+			double yaw_rate_step = yaw_rate_target_rad_s - yaw_rate_ref_rad_s;
+			yaw_rate_step = fmax(-yaw_rate_step_max, fmin(yaw_rate_step_max, yaw_rate_step));
+			yaw_rate_ref_rad_s += yaw_rate_step;
+			x_ref[12] = yaw_rate_ref_rad_s;
+		}
+	}
+
+	if (xy_measurement_valid && !outer_loop_active)
+	{
+		// The PMW3901 origin is reset before flight, therefore the initial target remains 0,0
+		x_position_ref_m = 0.0;
+		y_position_ref_m = 0.0;
 		vx_ref_m_s = 0.0;
 		vy_ref_m_s = 0.0;
+		vx_filtered_m_s = vx_current_m_s;
+		vy_filtered_m_s = vy_current_m_s;
+		acceleration_trim_x_m_s2 = 0.0;
+		acceleration_trim_y_m_s2 = 0.0;
+		ax_command_m_s2 = 0.0;
+		ay_command_m_s2 = 0.0;
 		roll_ref_deg = 0.0;
 		pitch_ref_deg = 0.0;
 		outer_loop_active = 1;
 	}
+	if (!outer_loop_active)
+	{
+		xy_outer_loop_diagnostics.outer_loop_active = 0;
+		if (yaw_outer_loop_active)
+		{
+			ref_attitude(0.0, 0.0, yaw_ref_rad, x_ref);
+			x_ref[10] = 0.0;
+			x_ref[11] = 0.0;
+		}
+		return;
+	}
 
-	if (measurement_valid)
+	if (xy_measurement_valid)
 	{
 		// Horizontal path commands update only the axis they control.
-		switch (command)
+		if (land_now_position_captured)
+		{
+			x_position_ref_m = land_now_x_ref_m;
+			y_position_ref_m = land_now_y_ref_m;
+		}
+		else switch (command)
 		{
 			case COMM_FORWARD:
 			case COMM_BACKWARD:
-				x_position_ref_m = x_ref[0];
+				y_position_ref_m = x_ref[1];
 				break;
 
 			case COMM_LEFT:
 			case COMM_RIGHT:
-				y_position_ref_m = x_ref[1];
+				x_position_ref_m = x_ref[0];
 				break;
 
 			case COMM_RETURN_HOME:
@@ -396,84 +528,164 @@ void apply_horizontal_outer_loop(e_flight_command command, const double x_curren
 			default:
 				break;
 		}
-
+		// Calculate position error and convert it to velocity reference
 		double error_x = x_position_ref_m - x_current_m;
 		double error_y = y_position_ref_m - y_current_m;
 
-		double vx_ref_target_m_s = (fabs(error_x) < XY_DEADBAND_M) ? 0.0 : XY_OUTER_KP * error_x;
-		double vy_ref_target_m_s = (fabs(error_y) < XY_DEADBAND_M) ? 0.0 : XY_OUTER_KP * error_y;
+		vx_ref_m_s = XY_OUTER_KP * error_x;
+		vy_ref_m_s = XY_OUTER_KP * error_y;
+		limit_xy_norm(&vx_ref_m_s, &vy_ref_m_s, VXY_REF_MAX_M_S); // limit the reference velocity 
 
-		if (vx_ref_target_m_s > VXY_REF_MAX_M_S) vx_ref_target_m_s = VXY_REF_MAX_M_S;
-		if (vx_ref_target_m_s < -VXY_REF_MAX_M_S) vx_ref_target_m_s = -VXY_REF_MAX_M_S;
-		if (vy_ref_target_m_s > VXY_REF_MAX_M_S) vy_ref_target_m_s = VXY_REF_MAX_M_S;
-		if (vy_ref_target_m_s < -VXY_REF_MAX_M_S) vy_ref_target_m_s = -VXY_REF_MAX_M_S;
-
-		const float velocity_max_step = VXY_REF_SLEW_M_S2 * AUTOPILOT_UPDATE_DT_S;
-		vx_ref_m_s = SlewLimit((float)vx_ref_target_m_s, (float)vx_ref_m_s, velocity_max_step);
-		vy_ref_m_s = SlewLimit((float)vy_ref_target_m_s, (float)vy_ref_m_s, velocity_max_step);
+		// Filter optical flow velocity before using it in the faster velocity loop
+		const double velocity_filter_alpha = 1.0 - exp(-dt / (double)VXY_MEAS_LPF_TAU_S); // low-pass filter
+		vx_filtered_m_s += velocity_filter_alpha * (vx_current_m_s - vx_filtered_m_s);
+		vy_filtered_m_s += velocity_filter_alpha * (vy_current_m_s - vy_filtered_m_s);
 	}
 	else
 	{
-		outer_loop_active = 0;
-		const float velocity_max_step = VXY_REF_SLEW_M_S2 * AUTOPILOT_UPDATE_DT_S;
-		vx_ref_m_s = SlewLimit(0.0f, (float)vx_ref_m_s, velocity_max_step);
-		vy_ref_m_s = SlewLimit(0.0f, (float)vy_ref_m_s, velocity_max_step);
+		vx_ref_m_s = 0.0;
+		vy_ref_m_s = 0.0;
 	}
 
-	double roll_correction_deg = 0.0;
-	double pitch_correction_deg = 0.0;
+	double ax_requested = 0.0;
+	double ay_requested = 0.0;
 
-	if (measurement_valid)
+	// Calculate the requested acceleration based on the velocity error and trim
+	if (xy_measurement_valid)
 	{
-		double acceleration_ref_x = VXY_OUTER_KP * (vx_ref_m_s - vx_current_m_s);
-		double acceleration_ref_y = VXY_OUTER_KP * (vy_ref_m_s - vy_current_m_s);
-
-		if (acceleration_ref_x > XY_ACCEL_REF_MAX_M_S2) acceleration_ref_x = XY_ACCEL_REF_MAX_M_S2;
-		if (acceleration_ref_x < -XY_ACCEL_REF_MAX_M_S2) acceleration_ref_x = -XY_ACCEL_REF_MAX_M_S2;
-		if (acceleration_ref_y > XY_ACCEL_REF_MAX_M_S2) acceleration_ref_y = XY_ACCEL_REF_MAX_M_S2;
-		if (acceleration_ref_y < -XY_ACCEL_REF_MAX_M_S2) acceleration_ref_y = -XY_ACCEL_REF_MAX_M_S2;
-
-		// Rotate the world acceleration request into the current drone body frame.
-		double cos_yaw = cos(yaw_current_rad);
-		double sin_yaw = sin(yaw_current_rad);
-		double acceleration_body_x = cos_yaw * acceleration_ref_x + sin_yaw * acceleration_ref_y;
-		double acceleration_body_y = -sin_yaw * acceleration_ref_x + cos_yaw * acceleration_ref_y;
-
-		roll_correction_deg = atan2(acceleration_body_x, XY_GRAVITY_M_S2) * 180.0 / M_PI;
-		pitch_correction_deg = -atan2(acceleration_body_y, XY_GRAVITY_M_S2) * 180.0 / M_PI;
-
-		if (roll_correction_deg > XY_TILT_REF_MAX_DEG) roll_correction_deg = XY_TILT_REF_MAX_DEG;
-		if (roll_correction_deg < -XY_TILT_REF_MAX_DEG) roll_correction_deg = -XY_TILT_REF_MAX_DEG;
-		if (pitch_correction_deg > XY_TILT_REF_MAX_DEG) pitch_correction_deg = XY_TILT_REF_MAX_DEG;
-		if (pitch_correction_deg < -XY_TILT_REF_MAX_DEG) pitch_correction_deg = -XY_TILT_REF_MAX_DEG;
+		double velocity_error_x = vx_ref_m_s - vx_filtered_m_s;
+		double velocity_error_y = vy_ref_m_s - vy_filtered_m_s;
+		ax_requested = VXY_OUTER_KP * velocity_error_x + acceleration_trim_x_m_s2;
+		ay_requested = VXY_OUTER_KP * velocity_error_y + acceleration_trim_y_m_s2;
 	}
 
-	double roll_ref_target_deg = roll_hover_trim_deg + roll_correction_deg;
-	double pitch_ref_target_deg = pitch_hover_trim_deg + pitch_correction_deg;
+	// Limit the requested acceleration vector and its change per controller step
+	double acceleration_max = fmin(XY_ACCEL_REF_MAX_M_S2, XY_GRAVITY_M_S2 * tan(XY_TILT_REF_MAX_DEG * M_PI / 180.0));
+	double ax_limited = ax_requested;
+	double ay_limited = ay_requested;
+	limit_xy_norm(&ax_limited, &ay_limited, acceleration_max);
+	double dax = ax_limited - ax_command_m_s2;
+	double day = ay_limited - ay_command_m_s2;
+	limit_xy_norm(&dax, &day, XY_ACCEL_REF_SLEW_M_S3 * dt);
+	ax_command_m_s2 += dax;
+	ay_command_m_s2 += day;
 
-	if (roll_ref_target_deg > XY_TILT_REF_ABS_MAX_DEG) roll_ref_target_deg = XY_TILT_REF_ABS_MAX_DEG;
-	if (roll_ref_target_deg < -XY_TILT_REF_ABS_MAX_DEG) roll_ref_target_deg = -XY_TILT_REF_ABS_MAX_DEG;
-	if (pitch_ref_target_deg > XY_TILT_REF_ABS_MAX_DEG) pitch_ref_target_deg = XY_TILT_REF_ABS_MAX_DEG;
-	if (pitch_ref_target_deg < -XY_TILT_REF_ABS_MAX_DEG) pitch_ref_target_deg = -XY_TILT_REF_ABS_MAX_DEG;
+	// Compensate constant body forces to balance the torque caused by EDF/CoM offset
+#ifdef USE_XY_ACCEL_TRIM
+	if (xy_measurement_valid)
+	{
+		double velocity_error_x = vx_ref_m_s - vx_filtered_m_s;
+		double velocity_error_y = vy_ref_m_s - vy_filtered_m_s;
+		double dix = VXY_OUTER_KI * velocity_error_x * dt;
+		double diy = VXY_OUTER_KI * velocity_error_y * dt;
+		double rx = ax_requested - ax_command_m_s2;
+		double ry = ay_requested - ay_command_m_s2;
+		double residual_norm2 = rx * rx + ry * ry;
+		double projection = dix * rx + diy * ry;
+		if (residual_norm2 > 1e-12 && projection > 0.0)
+		{
+			double scale = projection / residual_norm2;
+			dix -= scale * rx;
+			diy -= scale * ry;
+		}
+		acceleration_trim_x_m_s2 += dix;
+		acceleration_trim_y_m_s2 += diy;
+		limit_xy_norm(&acceleration_trim_x_m_s2, &acceleration_trim_y_m_s2, XY_TRIM_ACCEL_MAX_M_S2);
+	}
+#else
+	acceleration_trim_x_m_s2 = 0.0;
+	acceleration_trim_y_m_s2 = 0.0;
+#endif
 
-	const float tilt_max_step = XY_TILT_REF_SLEW_DEG_S * AUTOPILOT_UPDATE_DT_S;
-	roll_ref_deg = SlewLimit((float)roll_ref_target_deg, (float)roll_ref_deg, tilt_max_step);
-	pitch_ref_deg = SlewLimit((float)pitch_ref_target_deg, (float)pitch_ref_deg, tilt_max_step);
+	// Rotate the world acceleration request using the desired yaw used by the reference quaternion
+	const double yaw_xy_rad = yaw_ref_rad;
+	double cos_yaw = cos(yaw_xy_rad);
+	double sin_yaw = sin(yaw_xy_rad);
+	double acceleration_heading_x = cos_yaw * ax_command_m_s2 + sin_yaw * ay_command_m_s2;
+	double acceleration_heading_y = -sin_yaw * ax_command_m_s2 + cos_yaw * ay_command_m_s2;
+
+	// XP/XN stabilizing pair creates a direct body y+ force
+	// Add opposite tilt, because correction is in body coordinates, it rotates correctly together with yaw
+	acceleration_heading_x += XY_BODY_X_ACCEL_FF_M_S2;
+	acceleration_heading_y += XY_BODY_Y_ACCEL_FF_M_S2;
+
+	// Final safety limit of the complete tilt request, including feedforward
+	const double body_acceleration_max = XY_GRAVITY_M_S2 * tan(XY_TILT_REF_MAX_DEG * M_PI / 180.0);
+	limit_xy_norm(&acceleration_heading_x, &acceleration_heading_y, body_acceleration_max);
+
+	roll_ref_deg = atan2(acceleration_heading_x, XY_GRAVITY_M_S2) * 180.0 / M_PI;
+	//pitch_ref_deg = atan2(-acceleration_heading_y, hypot(acceleration_heading_x, XY_GRAVITY_M_S2)) * 180.0 / M_PI; // tested - wrong direction
+	pitch_ref_deg = atan2(acceleration_heading_y, hypot(acceleration_heading_x, XY_GRAVITY_M_S2)) * 180.0 / M_PI; // tested - right direction
 
 	x_ref[0] = x_position_ref_m;
 	x_ref[1] = y_position_ref_m;
 	x_ref[3] = vx_ref_m_s;
 	x_ref[4] = vy_ref_m_s;
-	ref_attitude(pitch_ref_deg, roll_ref_deg, 0.0, x_ref);
+	ref_attitude(pitch_ref_deg, roll_ref_deg, yaw_xy_rad, x_ref);
+	//ref_attitude(-pitch_ref_deg, roll_ref_deg, yaw_xy_rad, x_ref);
 	x_ref[10] = 0.0;
 	x_ref[11] = 0.0;
+	xy_outer_loop_diagnostics.x_position_ref = (float)x_position_ref_m;
+	xy_outer_loop_diagnostics.y_position_ref = (float)y_position_ref_m;
+	xy_outer_loop_diagnostics.vx_ref = (float)vx_ref_m_s;
+	xy_outer_loop_diagnostics.vy_ref = (float)vy_ref_m_s;
+	xy_outer_loop_diagnostics.vx_filtered = (float)vx_filtered_m_s;
+	xy_outer_loop_diagnostics.vy_filtered = (float)vy_filtered_m_s;
+	xy_outer_loop_diagnostics.acceleration_trim_x = (float)acceleration_trim_x_m_s2;
+	xy_outer_loop_diagnostics.acceleration_trim_y = (float)acceleration_trim_y_m_s2;
+	xy_outer_loop_diagnostics.acceleration_ref_x = (float)ax_command_m_s2;
+	xy_outer_loop_diagnostics.acceleration_ref_y = (float)ay_command_m_s2;
+	xy_outer_loop_diagnostics.roll_ref = (float)roll_ref_deg;
+	xy_outer_loop_diagnostics.pitch_ref = (float)pitch_ref_deg;
+	xy_outer_loop_diagnostics.outer_loop_active = outer_loop_active;
 #else
 	(void)command;
 	(void)x_current;
 	(void)yaw_current_rad;
 	(void)optical_flow_valid;
 	(void)x_ref;
+	xy_outer_loop_diagnostics = (s_xy_outer_loop_diagnostics){0};
 #endif
+}
+
+
+
+/*********************************************************************
+ * @fn    apply_yaw_rate_outer_loop
+ *
+ * @param  x_current: current NMPC state vector
+ * @param  x_ref: NMPC reference state vector
+ * @param  nmpc_limiter_enable: normal flight thrust reached flag
+ * @param  u: NMPC control vector
+ *
+ * @brief  Apply yaw-rate PI correction to the fin angles.
+ *
+ * @return none
+ */
+void apply_yaw_rate_outer_loop(const double x_current[NMPC_NX_SIZE], const double x_ref[NMPC_NX_SIZE], uint8_t nmpc_limiter_enable, double u[NMPC_NU])
+{
+	static double yaw_mix_integral_deg = 0.0;
+
+	// Dedicated yaw-rate correction
+	const double yaw_rate_error_rad_s = x_ref[NMPC_X_WZ] - x_current[NMPC_X_WZ];
+
+	// Reset between flights, before normal flight thrust is reached
+	if (!nmpc_limiter_enable)
+	{
+		yaw_mix_integral_deg = 0.0;
+	}
+
+	yaw_mix_integral_deg += YAW_RATE_KI * yaw_rate_error_rad_s * NMPC_DT_S;
+	yaw_mix_integral_deg = fmax(-YAW_RATE_I_MAX_DEG, fmin(YAW_RATE_I_MAX_DEG, yaw_mix_integral_deg));
+	double yaw_mix_deg = YAW_RATE_KP * yaw_rate_error_rad_s + yaw_mix_integral_deg;
+
+	yaw_mix_deg = fmax(-YAW_RATE_MAX_DEG, fmin(YAW_RATE_MAX_DEG, yaw_mix_deg));
+
+	// Modify fin angle for yaw correction
+	u[1] -= yaw_mix_deg;   // XP
+	u[2] -= yaw_mix_deg;   // XN
+	u[3] += yaw_mix_deg;   // YP
+	u[4] += yaw_mix_deg;   // YN
 }
 
 
@@ -606,10 +818,8 @@ void update_hover_trim(s_path *path_data, const double x_ref[NMPC_NX_SIZE], doub
     // z_err = z_ref - z_current:
     // 	- too high -> negative error -> lower trim
     //  - too low  -> positive error -> raise trim
-    path_data->u_hover_trim_percent +=
-            (U_HOVER_TRIM_KI_Z * z_err + U_HOVER_TRIM_KI_VZ * vz_err) * AUTOPILOT_UPDATE_DT_S;
-
-    if (path_data->u_hover_trim_percent > U_HOVER_TRIM_MAX_PERCENT) path_data->u_hover_trim_percent = U_HOVER_TRIM_MAX_PERCENT;
+    path_data->u_hover_trim_percent += (U_HOVER_TRIM_KI_Z * z_err + U_HOVER_TRIM_KI_VZ * vz_err) * AUTOPILOT_UPDATE_DT_S; // old - learn from takeoff
+	if (path_data->u_hover_trim_percent > U_HOVER_TRIM_MAX_PERCENT) path_data->u_hover_trim_percent = U_HOVER_TRIM_MAX_PERCENT;
     if (path_data->u_hover_trim_percent < U_HOVER_TRIM_MIN_PERCENT) path_data->u_hover_trim_percent = U_HOVER_TRIM_MIN_PERCENT;
 }
 
@@ -744,8 +954,8 @@ static void ref_forward(s_data_forward *data, double x_ref[NMPC_NX_SIZE])
     ref_clear(x_ref);
     ref_upright(x_ref);
 
-    x_ref[0] = data->target_distance_cm / 100.0;
-    x_ref[3] = data->speed_cm_s / 100.0;
+    x_ref[1] = data->target_distance_cm / 100.0;
+    x_ref[4] = data->speed_cm_s / 100.0;
 
 }
 
@@ -766,8 +976,8 @@ static void ref_backward(s_data_backward *data, double x_ref[NMPC_NX_SIZE])
     ref_clear(x_ref);
     ref_upright(x_ref);
 
-    x_ref[0] = -(data->target_distance_cm / 100.0);
-    x_ref[3] = -(data->speed_cm_s / 100.0);
+    x_ref[1] = -(data->target_distance_cm / 100.0);
+    x_ref[4] = -(data->speed_cm_s / 100.0);
 
 }
 
@@ -788,8 +998,8 @@ static void ref_left(s_data_left *data, double x_ref[NMPC_NX_SIZE])
     ref_clear(x_ref);
     ref_upright(x_ref);
 
-    x_ref[1] = -(data->target_distance_cm / 100.0);
-    x_ref[4] = -(data->speed_cm_s / 100.0);
+    x_ref[0] = -(data->target_distance_cm / 100.0);
+    x_ref[3] = -(data->speed_cm_s / 100.0);
 
 }
 
@@ -810,8 +1020,8 @@ static void ref_right(s_data_right *data, double x_ref[NMPC_NX_SIZE])
     ref_clear(x_ref);
     ref_upright(x_ref);
 
-    x_ref[1] = data->target_distance_cm / 100.0;
-    x_ref[4] = data->speed_cm_s / 100.0;
+    x_ref[0] = data->target_distance_cm / 100.0;
+    x_ref[3] = data->speed_cm_s / 100.0;
 
 }
 
@@ -926,6 +1136,14 @@ static void ref_return_home(s_data_return_home *data, double x_ref[NMPC_NX_SIZE]
 void land_now(s_path *path_data, double x_ref[NMPC_NX_SIZE],
 		double current_x_m, double current_y_m, double z_current_m)
 {
+	// Capture the horizontal landing point only once when land_now is requested
+	if (!land_now_position_captured)
+	{
+		land_now_x_ref_m = current_x_m;
+		land_now_y_ref_m = current_y_m;
+		land_now_position_captured = 1;
+	}
+
     if (path_data != NULL)
     {
         path_data->command_cnt = 0;
@@ -945,8 +1163,8 @@ void land_now(s_path *path_data, double x_ref[NMPC_NX_SIZE],
     ref_upright(x_ref);
 
     // Hold horizontal position where land_now was requested
-    x_ref[0] = current_x_m;
-    x_ref[1] = current_y_m;
+    x_ref[0] = land_now_x_ref_m;
+    x_ref[1] = land_now_y_ref_m;
 
     // Land target
     x_ref[2] = 0.0;             // ground height

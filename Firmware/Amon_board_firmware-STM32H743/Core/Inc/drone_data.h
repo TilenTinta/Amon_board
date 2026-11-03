@@ -70,6 +70,7 @@
 //#define CONN_STEPS_2				// If using only OPT_PAIR_START signal for pairing comment this
 #define STREAM_EN_TIME		0		// Time in seconds over which stream mode is enabled // 3
 #define RADIO_RX_TIMEOUT	2		// Time after which if rx flag is set it gets cleared
+#define TILT_LIMIT_ERR		70		// Maximum angle of drone before error is triggered
 
 #define ANGLE_SCALE			100.0f	// Factor for angle scaling of angle when sending over radio
 #define POSITION_SCALE		1000.0f	// Position [m] to signed millimeters for telemetry
@@ -269,7 +270,8 @@ typedef struct {
 	// NMPC //
 	uint8_t				NMPC_enable;			// Flag for enabling NMPC regulator
 	uint8_t				nmpc_solver_fail_cnt;	// NMPC solver fails counter
-	volatile float	 	nmpc_solver_time;		// Average solver time
+	volatile float	 	nmpc_solver_time;		// Raw solver time [us]
+	volatile float	 	nmpc_control_cycle_time;	// Time between actuator command updates [us]
 	uint8_t				nmpc_set_new_ref;		// Flag to set new reference if command changes
 	int					nmpc_solve_status;		// Status of solver (OK, NOK)
     int         		nmpc_last_qp_iter;		// Acados SQP_RTI number of solve iterations
@@ -380,6 +382,11 @@ typedef struct {
 	uint8_t				err_hmc5883l;			// Error flag - hmc5883l sensor error
 	uint8_t				err_pmw3901;			// Error flag - pmw3901 sensorerror
 	uint8_t				err_flash;				// Error flag - flash chip of LittleFS
+
+	uint8_t				err_tiltFlag;			// Error flag - Drone reached max angle mid flight state
+	uint8_t				err_tiltCnt;			// Error counter before flag is set
+
+	uint8_t				err_stateTrigger;		// Error state enter trigger
 
 } s_errors;
 

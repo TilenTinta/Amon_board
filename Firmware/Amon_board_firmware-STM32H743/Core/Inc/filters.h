@@ -23,35 +23,48 @@
  * 	future use: Madgwick or Mahony quaternion filter
  */
 
-#define IMU_X_OFFSET		0			// Offset if IMU from center of drone in X direction
-#define IMU_Y_OFFSET		0			// Offset if IMU from center of drone in Y direction
-#define IMU_Z_OFFSET		0			// Offset if IMU from center of drone in Z direction
+#define IMU_X_OFFSET		            0			// Offset if IMU from center of drone in X direction
+#define IMU_Y_OFFSET		            0			// Offset if IMU from center of drone in Y direction
+#define IMU_Z_OFFSET		            0			// Offset if IMU from center of drone in Z direction
 
-#define RAD_TO_DEG			(180.0f	/ 3.14159265f)	// Radians to degress
-#define DEG_TO_RAD  		(3.14159265f / 180.0f)	// Degress to radians
-#define ALPHA				0.98		// Alpha value for complementary filter
-#define DT					0.005f		// Delta time - 200Hz
+#define RAD_TO_DEG			            (180.0f	/ 3.14159265f)	// Radians to degress
+#define DEG_TO_RAD  		            (3.14159265f / 180.0f)	// Degress to radians
+#define ALPHA				            0.98		// Alpha value for complementary filter
+#define DT					            0.005f		// Delta time - 200Hz
 
-#define ALPHA_EQ			0.98f		// Alpha value for Euler - quaternion complementary filter
+#define ALPHA_EQ			            0.98f		// Alpha value for Euler - quaternion complementary filter
+
+#define KALMAN_R_ACCEL_GROUND           0.01f
+#define KALMAN_R_ACCEL_FLIGHT_QUIET     5.0f
+#define KALMAN_R_ACCEL_FLIGHT_DYNAMIC   1000.0f
+
+#define ATT_ACCEL_NORM_TOL_G            0.10f
+#define ATT_ACCEL_XY_MAX_G              0.15f
+
+/*
+ * Magnetometer is usable only when EDF is effectively off.
+ * EDF current and motor magnetic field corrupt heading during flight.
+ */
+#define MAG_YAW_MAX_EDF_PERCENT         0U
 
 // Low-pass filter for the Kalman vertical velocity estimate. Filtering only vz
 // reduces aggressive NMPC reactions without adding delay to the height estimate
-#define VZ_LPF_TAU_S		0.20f
-#define AZ_LPF_TAU_S        0.08f
-#define AZ_PREDICT_LIMIT_M_S2 5.0f
-#define AZ_BIAS_LPF_TAU_S   1.0f
-#define AZ_BIAS_PROCESS_NOISE 0.002f
-#define AZ_BIAS_LIMIT_M_S2   2.0f
+#define VZ_LPF_TAU_S		            0.20f
+#define AZ_LPF_TAU_S                    0.08f
+#define AZ_PREDICT_LIMIT_M_S2           5.0f
+#define AZ_BIAS_LPF_TAU_S               1.0f
+#define AZ_BIAS_PROCESS_NOISE           0.002f
+#define AZ_BIAS_LIMIT_M_S2              2.0f
 
 // ToF measurement validation (Obsticals or changes in surface)
-#define TOF_MEASUREMENT_DT_S             0.20f
-#define TOF_MAX_VERTICAL_SPEED_M_S       0.75f
-#define TOF_MEASUREMENT_MARGIN_M         0.05f
-#define TOF_MAX_HEIGHT_STEP_M            ((TOF_MAX_VERTICAL_SPEED_M_S * TOF_MEASUREMENT_DT_S) + TOF_MEASUREMENT_MARGIN_M)
-#define TOF_CANDIDATE_TOLERANCE_M        0.15f
-#define TOF_CANDIDATE_CONFIRM_COUNT      3U
+#define TOF_MEASUREMENT_DT_S            0.20f
+#define TOF_MAX_VERTICAL_SPEED_M_S      0.75f
+#define TOF_MEASUREMENT_MARGIN_M        0.05f
+#define TOF_MAX_HEIGHT_STEP_M           ((TOF_MAX_VERTICAL_SPEED_M_S * TOF_MEASUREMENT_DT_S) + TOF_MEASUREMENT_MARGIN_M)
+#define TOF_CANDIDATE_TOLERANCE_M       0.15f
+#define TOF_CANDIDATE_CONFIRM_COUNT     3U
 
-#define GYRO_DRIFT_CALIB_TIME 3.0f
+#define GYRO_DRIFT_CALIB_TIME           3.0f
 
 
 
@@ -119,6 +132,7 @@ void KalmanZ_Init(s_KalmanZ *kf, float q_accel, float R);
 // Gyro - accelerometer
 void Kalman_rawToAngles(s_drone_data *drone, float *roll_angle_accel, float *pitch_angle_accel);
 float Kalman_Update(s_Kalman *k, float gyro_meas, float accel_angle, float dt);
+float Kalman_UpdateWithR(s_Kalman *kalman, float gyro_meas, float accel_angle, float dt, float R_measure);
 
 // Gyro - compass
 float Kalman_UpdateYaw(s_Kalman *k, float gyro_z, float mag_yaw, uint8_t mag_valid, float dt);

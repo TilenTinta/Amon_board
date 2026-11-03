@@ -1,5 +1,8 @@
+../Core/Src/autopilot.c:704:13:ref_attitude	72	static
 ../Core/Src/autopilot.c:119:9:execute_flight_command	40	static
-../Core/Src/autopilot.c:341:6:apply_horizontal_outer_loop	0	static
-../Core/Src/autopilot.c:572:6:update_hover_trim	0	static
-../Core/Src/autopilot.c:926:6:land_now	48	static
-../Core/Src/autopilot.c:976:9:command_position_reached	0	static
+../Core/Src/autopilot.c:341:6:reset_horizontal_outer_loop	8	static
+../Core/Src/autopilot.c:389:6:apply_horizontal_outer_loop	160	static
+../Core/Src/autopilot.c:665:6:apply_yaw_rate_outer_loop	0	static
+../Core/Src/autopilot.c:784:6:update_hover_trim	0	static
+../Core/Src/autopilot.c:1136:6:land_now	48	static
+../Core/Src/autopilot.c:1194:9:command_position_reached	0	static

@@ -109,11 +109,7 @@ typedef struct
 
     // Internal flags
     uint8_t  	initialized;
-    float 		nmpc_solve_time_arr[10];	// Array of last 10 times used to solve NMPC
-    uint8_t 	nmpc_solve_time_cnt;
-    uint8_t 	nmpc_solve_time_samples;
-    float 		nmpc_solve_time_sum;
-    float 		nmpc_solve_time;
+    float 		nmpc_solve_time;          // Raw solver time [us]
     int         nmpc_last_qp_iter;
     int         nmpc_last_qp_status;
     int         nmpc_acados_status;       // Raw acados NLP solver status

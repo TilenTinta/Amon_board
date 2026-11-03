@@ -9,9 +9,8 @@
 #include <nmpc_controler.h>
 #include "stm32h7xx_hal.h"
 
-#define NMPC_MODEL_MASS_KG  2.485
-#define NMPC_GRAVITY_M_S2   9.81
-
+#define NMPC_MODEL_MASS_KG  		2.485
+#define NMPC_GRAVITY_M_S2   		9.81
 
 /*###########################################################################################################################################################*/
 /*Local fFunctions */
@@ -126,18 +125,26 @@ void NMPC_ControllerUpdate(s_NMPC *nmpc, s_drone_data *drone)
 
 	static double u_ref[NMPC_NU] = {
 	    U_HOVER_TRIM_INITIAL_PERCENT, // adapted below for battery/temperature changes
-	    0.0,   // servo XP neutral or trim/offset
-	    0.0,   // servo XN neutral or trim/offset
-	    0.0,   // servo YP neutral or trim/offset
-	    0.0    // servo YN neutral or trim/offset
+	    NMPC_HOVER_SERVO_XP_REF_DEG,
+	    NMPC_HOVER_SERVO_XN_REF_DEG,
+	    NMPC_HOVER_SERVO_YP_REF_DEG,
+	    NMPC_HOVER_SERVO_YN_REF_DEG
 	};
 
 #ifdef USE_HOVER_TRIM
 	u_ref[0] = drone->flight_path.u_hover_trim_percent;
 #endif
 
+	// Use the currently applied servo angles as the NMPC input reference
+//	u_ref[1] = drone->actuators.servo_xp;
+//	u_ref[2] = drone->actuators.servo_xn;
+//	u_ref[3] = drone->actuators.servo_yp;
+//	u_ref[4] = drone->actuators.servo_yn;
+
+
 	// Correct model LUT for EDF percentage currently estimated to hover (use value 1 to eliminate this function)
 	double eta_T = 1.0;
+
 #ifdef USE_HOVER_TRIM
 	double hover_lut_thrust_N = EDF_LUT_Thrust_N(drone->flight_path.u_hover_trim_percent);
 	if (hover_lut_thrust_N > 0.0)
@@ -203,15 +210,7 @@ void NMPC_ControllerUpdate(s_NMPC *nmpc, s_drone_data *drone)
 	uint32_t cycles = DWT->CYCCNT - c0;
 	float us = (float)cycles / (SystemCoreClock / 1000000.0f);  // µs
 
-	// Running sum - averaging
-	nmpc->nmpc_solve_time_sum -= nmpc->nmpc_solve_time_arr[nmpc->nmpc_solve_time_cnt];
-	nmpc->nmpc_solve_time_arr[nmpc->nmpc_solve_time_cnt] = us;
-	nmpc->nmpc_solve_time_sum += us;
-	nmpc->nmpc_solve_time_cnt++;
-	if (nmpc->nmpc_solve_time_cnt >= 10) nmpc->nmpc_solve_time_cnt = 0;
-	if (nmpc->nmpc_solve_time_samples < 10) nmpc->nmpc_solve_time_samples++;
-
-	nmpc->nmpc_solve_time = nmpc->nmpc_solve_time_sum / nmpc->nmpc_solve_time_samples;
+	nmpc->nmpc_solve_time = us;
 
 	// Solver statistic
 	drone->regulators.nmpc_solver_time = nmpc->nmpc_solve_time;
@@ -273,15 +272,18 @@ void NMPC_ControllerUpdate(s_NMPC *nmpc, s_drone_data *drone)
 
 	if (ret == NMPC_OK ) // || ret == NMPC_SOLVER_ERR
 	{
-#if NMPC_MODEL_SELECTION == NMPC_MODEL_INSTANT
 	    static float servo_xp_old = 0.0f;
 	    static float servo_xn_old = 0.0f;
 	    static float servo_yp_old = 0.0f;
 	    static float servo_yn_old = 0.0f;
-#endif
+	    static uint32_t actuator_update_cycles_old = 0;
 
 		double u[NMPC_NU];
 		NMPC_GetControl(nmpc, u);
+
+	#ifdef USE_YAW_RATE
+		apply_yaw_rate_outer_loop(x_current, x_ref, nmpc->nmpc_limiter_enable, u);
+	#endif
 
 		// Clamp before applying - defensive programming
 		u[0] = fmax(nmpc->u0_operating_min, fmin(nmpc->u0_operating_max, u[0]));  // thrust [%]
@@ -291,17 +293,10 @@ void NMPC_ControllerUpdate(s_NMPC *nmpc, s_drone_data *drone)
 		u[4] = fmax(NMPC_UX_MIN, fmin(NMPC_UX_MAX, u[4]));
 
 		// Servo slew-rate limitation ("jumpy and spiny servos") - sort of real servo feedback
-#if NMPC_MODEL_SELECTION == NMPC_MODEL_INSTANT
 		float servo_xp_cmd = SlewLimit((float)u[1], servo_xp_old, SERVO_MAX_STEP_DEG);
 		float servo_xn_cmd = SlewLimit((float)u[2], servo_xn_old, SERVO_MAX_STEP_DEG);
 		float servo_yp_cmd = SlewLimit((float)u[3], servo_yp_old, SERVO_MAX_STEP_DEG);
 		float servo_yn_cmd = SlewLimit((float)u[4], servo_yn_old, SERVO_MAX_STEP_DEG);
-#else
-		float servo_xp_cmd = (float)u[1];
-		float servo_xn_cmd = (float)u[2];
-		float servo_yp_cmd = (float)u[3];
-		float servo_yn_cmd = (float)u[4];
-#endif
 
 		//AmonDrone.actuators.edf_percent = (float)u[0];
 		drone->actuators.edf_percent = (uint8_t)round((float)u[0]);
@@ -310,13 +305,22 @@ void NMPC_ControllerUpdate(s_NMPC *nmpc, s_drone_data *drone)
 		drone->actuators.servo_yp = servo_yp_cmd;
 		drone->actuators.servo_yn = servo_yn_cmd;
 
+		const uint32_t actuator_update_cycles = DWT->CYCCNT;
+		if (nmpc->nmpc_limiter_enable && actuator_update_cycles_old != 0)
+		{
+			drone->regulators.nmpc_control_cycle_time = (float)(actuator_update_cycles - actuator_update_cycles_old) / (SystemCoreClock / 1000000.0f);
+		}
+		else
+		{
+			drone->regulators.nmpc_control_cycle_time = 0.0f;
+		}
+		actuator_update_cycles_old = actuator_update_cycles;
+
 		// Save current values for next iteration check
-#if NMPC_MODEL_SELECTION == NMPC_MODEL_INSTANT
 		servo_xp_old = drone->actuators.servo_xp;
 		servo_xn_old = drone->actuators.servo_xn;
 		servo_yp_old = drone->actuators.servo_yp;
 		servo_yn_old = drone->actuators.servo_yn;
-#endif
 	}
 
 	if (nmpc->nmpc_limiter_enable == 0 && drone->actuators.edf_percent >= EDF_MIN_FLIGHT_PERCENT)

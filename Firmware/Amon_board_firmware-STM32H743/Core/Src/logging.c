@@ -7,6 +7,7 @@
 *****************************************************************/
 
 #include "logging.h"
+#include "autopilot.h"
 #include <string.h>
 
 /*###########################################################################################################################################################*/
@@ -420,7 +421,7 @@ void log_write_buffer(uint8_t size)
  *
  * @return  none
  */
-void log_add_sample(s_position *pos, s_data *data, s_regulators *reg, s_actuators *actuators)
+void log_add_sample(s_position *pos, s_data *data, s_regulators *reg, s_actuators *actuators, s_PMW3901 *optical_flow)
 {
     log_buffer[log_buffer_index].timestamp = HAL_GetTick(); // miliseconds
     log_buffer[log_buffer_index].servo_xp = actuators->servo_xp;
@@ -428,6 +429,7 @@ void log_add_sample(s_position *pos, s_data *data, s_regulators *reg, s_actuator
     log_buffer[log_buffer_index].servo_yp = actuators->servo_yp;
     log_buffer[log_buffer_index].servo_yn = actuators->servo_yn;
     log_buffer[log_buffer_index].nmpc_solver_time = reg->nmpc_solver_time;
+    log_buffer[log_buffer_index].nmpc_control_cycle_time = reg->nmpc_control_cycle_time;
     log_buffer[log_buffer_index].nmpc_solve_status = reg->nmpc_solve_status;
 	log_buffer[log_buffer_index].nmpc_last_qp_iter = reg->nmpc_last_qp_iter;
 	log_buffer[log_buffer_index].nmpc_last_qp_status = reg->nmpc_last_qp_status;
@@ -473,6 +475,33 @@ void log_add_sample(s_position *pos, s_data *data, s_regulators *reg, s_actuator
     log_buffer[log_buffer_index].pressure = data->pressure;
     log_buffer[log_buffer_index].humidity = data->humidity;
     log_buffer[log_buffer_index].edf_percent = actuators->edf_percent;
+	log_buffer[log_buffer_index].optical_flow_valid = pos->optical_flow_valid;
+	log_buffer[log_buffer_index].surface_valid = optical_flow->data.surface_valid;
+	log_buffer[log_buffer_index].raw_delta_x = optical_flow->raw_data.delta_x;
+	log_buffer[log_buffer_index].raw_delta_y = optical_flow->raw_data.delta_y;
+	log_buffer[log_buffer_index].motion_dt = optical_flow->measurements.motion_dt;
+	log_buffer[log_buffer_index].flow_x = optical_flow->measurements.flow_x;
+	log_buffer[log_buffer_index].flow_y = optical_flow->measurements.flow_y;
+	log_buffer[log_buffer_index].flow_x_corrected = optical_flow->measurements.flow_x_corrected;
+	log_buffer[log_buffer_index].flow_y_corrected = optical_flow->measurements.flow_y_corrected;
+	log_buffer[log_buffer_index].x_position_ref = xy_outer_loop_diagnostics.x_position_ref;
+	log_buffer[log_buffer_index].y_position_ref = xy_outer_loop_diagnostics.y_position_ref;
+	log_buffer[log_buffer_index].vx_ref = xy_outer_loop_diagnostics.vx_ref;
+	log_buffer[log_buffer_index].vy_ref = xy_outer_loop_diagnostics.vy_ref;
+	log_buffer[log_buffer_index].vx_filtered = xy_outer_loop_diagnostics.vx_filtered;
+	log_buffer[log_buffer_index].vy_filtered = xy_outer_loop_diagnostics.vy_filtered;
+	log_buffer[log_buffer_index].acceleration_trim_x = xy_outer_loop_diagnostics.acceleration_trim_x;
+	log_buffer[log_buffer_index].acceleration_trim_y = xy_outer_loop_diagnostics.acceleration_trim_y;
+	log_buffer[log_buffer_index].acceleration_ref_x = xy_outer_loop_diagnostics.acceleration_ref_x;
+	log_buffer[log_buffer_index].acceleration_ref_y = xy_outer_loop_diagnostics.acceleration_ref_y;
+	log_buffer[log_buffer_index].roll_ref = xy_outer_loop_diagnostics.roll_ref;
+	log_buffer[log_buffer_index].pitch_ref = xy_outer_loop_diagnostics.pitch_ref;
+	log_buffer[log_buffer_index].pmw_no_motion_counter = optical_flow->no_motion_counter;
+	log_buffer[log_buffer_index].pmw_bad_surface_counter = optical_flow->bad_surface_counter;
+	log_buffer[log_buffer_index].pmw_outlier_counter = optical_flow->outlier_counter;
+	log_buffer[log_buffer_index].pmw_invalid_dt_counter = optical_flow->invalid_dt_counter;
+	log_buffer[log_buffer_index].pmw_spi_error_counter = optical_flow->spi_error_counter;
+	log_buffer[log_buffer_index].outer_loop_active = xy_outer_loop_diagnostics.outer_loop_active;
 
     log_buffer_index++;
 
